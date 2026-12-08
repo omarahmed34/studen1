@@ -493,7 +493,9 @@ const API = (() => {
   /* نتائج التدريب الحقيقية (ml_runs) بتاخد مكان أرقام الوثيقة أول ما توجد */
   const ML_NAME = {
     baseline: 'Linear Regression — المرجع', random_forest: 'Random Forest',
-    xgboost: 'Gradient Boosting — XGBoost'
+    xgboost: 'Gradient Boosting — XGBoost',
+    direction_horizon_hgb: 'HistGradientBoosting — الاتجاه والأفق',
+    Direction_Horizon_HGB: 'HistGradientBoosting — الاتجاه والأفق'
   };
   /* اسم النوتبوك الأصلي (الصفوف القديمة خزّنت اسم ملف الـ JSON) */
   const ML_NB = {

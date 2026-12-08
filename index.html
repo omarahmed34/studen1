@@ -331,7 +331,7 @@
   </div>
   <div class="lx-float f2 lx-i" style="--d:.6s" aria-hidden="true">
     <span class="fl-ic"><svg class="ic" aria-hidden="true"><use href="#um-up"/></svg></span>
-    <div><b>تنبؤ <span class="en">XGBoost</span></b><span><span class="en">MAE</span> <b class="en">4.2</b> دقيقة</span></div>
+    <div><b>تنبؤ الاتجاه والأفق</b><span><span class="en">MAE</span> <b class="en">1.94</b> راكب</span></div>
   </div>
   <div class="lx-float f3 lx-i" style="--d:.66s" aria-hidden="true">
     <span class="fl-ic"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></span>
@@ -1037,7 +1037,7 @@
         <div class="card">
           <div class="card-head"><h3 id="demand-title">الطلب المتوقع مقابل سعة الحافلة — غدًا</h3><span class="badge b-blue" id="demand-badge">5 رحلات ذروة صباحية</span></div>
           <div id="demand-bars" style="display:flex;flex-direction:column;gap:15px"></div>
-          <p class="dim mt-8">العلامة العمودية = سعة الحافلة • الشريط = الطلب المتوقع <span class="en">D̂</span> من نموذج <span class="en">XGBoost</span>.</p>
+          <p class="dim mt-8">العلامة العمودية = سعة الحافلة • الشريط = الطلب المتوقع <span class="en">D̂</span> من نموذج الاتجاه والأفق <span class="en">Direction_Horizon_HGB</span>.</p>
         </div>
         <div class="card">
           <div class="card-head"><h3>خريطة حرارة الطلب (ساعة × يوم)</h3><span class="badge b-purple">الأسبوع الحالي</span></div>
@@ -1056,7 +1056,7 @@
               <tr><td class="strong"><span class="en">Baseline</span> — المتوسط التاريخي</td><td class="num">11.5</td><td class="num">14.2</td><td><span class="badge b-gray">مرجع للمقارنة</span></td></tr>
               <tr><td class="strong"><span class="en">Linear / Ridge</span></td><td class="num">8.1</td><td class="num">10.4</td><td><span class="badge b-gray">خطي بسيط</span></td></tr>
               <tr><td class="strong"><span class="en">Random Forest</span></td><td class="num">4.6</td><td class="num">7.1</td><td><span class="badge b-blue">قريب من الأفضل</span></td></tr>
-              <tr class="row-here"><td class="strong"><span class="en">Gradient Boosting — XGBoost</span></td><td class="num" style="color:var(--ink-teal);font-weight:800">4.2</td><td class="num" style="color:var(--ink-teal);font-weight:800">6.8</td><td><span class="badge b-green">المختار للإنتاج ✓</span></td></tr>
+              <tr class="row-here"><td class="strong"><span class="en">Direction_Horizon_HGB</span></td><td class="num" style="color:var(--ink-teal);font-weight:800">1.94</td><td class="num" style="color:var(--ink-teal);font-weight:800">2.60</td><td><span class="badge b-green">الموصى به تجريبياً ✓</span></td></tr>
             </tbody>
           </table></div>
           <div class="grid g2 mt-8">
@@ -1222,7 +1222,7 @@
         <div class="alert-row"><span class="pulse-dot amber"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg> رحلة 318# لسه مكمّلتش مواعيدها</b><p>محطتان ناقصتان في جدول الغد — النشر بيتطلب اكتمال كل المواعيد (R11) • <span class="en">07:45 — 318#</span></p><div class="link-cell mt-8"><button class="btn btn-sm btn-ghost" onclick="App.go('schedule')">إكمال المواعيد ←</button></div></div></div>
         <div class="alert-row"><span class="pulse-dot amber"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> تأخير +3 دقايق عند الحي السابع</b><p>الحافلة 105# — موعد جديد 07:08 • إشعارات وصلت لطلبة المحطة والمحطات اللي بعدها (R13)</p></div></div>
         <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> طلب «الباص فاتني» اتحلّ — منى سيد</b><p>الكابتن وجّهها على 318# (07:45) • التذكرة اتجددت BOOK-7860 • الطالب استلم push</p></div></div>
-        <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg> التحليلات الليلية اكتملت — 03:00 ص</b><p>24 TripObservation • نموذج XGBoost محدّث • demand_v2 مرشح للتقييم</p></div></div>
+        <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg> التحليلات الليلية اكتملت — 03:00 ص</b><p>24 TripObservation • نموذج Direction_Horizon_HGB الموصى به • demand_v2 مرشح للتقييم</p></div></div>
         <div class="alert-row"><span class="pulse-dot red"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-lock"/></svg> محاولة دخول فاشلة على اللوحة</b><p>3 محاولات بكلمة مرور غلط لحساب m.khaled@unimove-ai.com — الحساب مقفل 15 دقيقة • IP مسجل في Audit Log</p></div></div>
         <div class="alert-row"><span class="badge b-gray" style="align-self:center">مقروء</span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> تم نشر مواعيد اليوم 06:00</b><p>14 رحلة • 412 طالب استلموا موعد محطتهم بالـ push</p></div></div>
       </div>

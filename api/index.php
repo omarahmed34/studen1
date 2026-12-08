@@ -2044,9 +2044,17 @@ function store_run(PDO $pdo, array $p, string $model, string $result, string $no
 function act_solver_run(PDO $pdo, array $in) {
     need_post();
     $mode = val($in, 'mode') === 'candidate' ? 'candidate' : 'full';
-    /* نموذج الإنتاج = XGBoost (بنتجاهل اسم الحالة عشان ترتيب الهمزات في utf8mb4_unicode_ci) */
-    $model = one($pdo, "SELECT name, mae FROM ml_models WHERE name LIKE '%XGBoost%' AND name NOT LIKE 'demand_v2%' LIMIT 1")
-          ?: one($pdo, "SELECT name, mae FROM ml_models WHERE name NOT LIKE 'demand_v2%' AND mae IS NOT NULL ORDER BY mae ASC LIMIT 1");
+    $bidirectionalMetadataPath = dirname(__DIR__) . '/ml/bidirectional_booking_horizon/model_metadata.json';
+    $bidirectionalMetadata = is_file($bidirectionalMetadataPath)
+        ? json_decode((string) file_get_contents($bidirectionalMetadataPath), true)
+        : null;
+    $recommendedName = is_array($bidirectionalMetadata) && ($bidirectionalMetadata['status'] ?? '') === 'RECOMMENDED'
+        ? 'Direction_Horizon_HGB'
+        : null;
+    $model = $recommendedName
+        ? ['name' => $recommendedName, 'mae' => is_array($bidirectionalMetadata) ? ($bidirectionalMetadata['overall_test']['MAE'] ?? null) : null]
+        : (one($pdo, "SELECT name, mae FROM ml_models WHERE name LIKE '%XGBoost%' AND name NOT LIKE 'demand_v2%' LIMIT 1")
+          ?: one($pdo, "SELECT name, mae FROM ml_models WHERE name NOT LIKE 'demand_v2%' AND mae IS NOT NULL ORDER BY mae ASC LIMIT 1"));
 
     /* تقييم المرشح demand_v2 — مقارنة MAE بالنموذج المختار للإنتاج وتسجيل النتيجة */
     if ($mode === 'candidate') {
@@ -2326,7 +2334,8 @@ function act_ml_import(PDO $pdo, array $in): void {
     $read  = fn(string $f) => json_decode((string) file_get_contents($f), true);
     $num   = fn($v) => is_numeric($v) ? round((float) $v, 3) : null;
     $LABELS = ['baseline' => 'الخط المرجعي (Linear)', 'random_forest' => 'Random Forest',
-               'xgboost'  => 'Gradient Boosting — XGBoost'];
+               'xgboost'  => 'Gradient Boosting — XGBoost',
+               'direction_horizon_hgb' => 'HistGradientBoosting — الاتجاه والأفق'];
     $NB     = ['baseline' => 'University_Bus_Passenger_Prediction_Baseline_V2_Detailed.ipynb',
                'random_forest' => '01_random_forest_demand_forecasting.ipynb',
                'xgboost'  => '02_xgboost_demand_forecasting.ipynb'];
