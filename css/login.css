@@ -1,0 +1,510 @@
+/* ============================================================
+   UniMove AI — طبقة شاشة تسجيل الدخول (login.css)  •  v81
+   التوزيع: بطاقة الدخول في نص الشاشة + الأنيميشن وراها على كامل
+   الشاشة (aurora / mesh / noise / vignette / حلقات دوّارة / شريط
+   تيليمتري سفلي فيه المسار والحافلة والأرقام).
+   كل القواعد متScope-ة على #login-view / .lx-* فما بتأثرش على
+   استمارات اللوحة ولا على أي شاشة تانية.
+   الحمل على الكارت (Intel HD 520): مفيش backdrop-filter ولا
+   filter:blur على عناصر متحركة — النعومة بتتعمل بتدرّجات شعاعية
+   ثابتة + حبيبات SVG ساكنة، والصفحة بتتقفل على شاشة واحدة.
+   ============================================================ */
+
+/* ---------- 0) توكنز محلية للشاشة (سهلة الضبط من مكان واحد) ---------- */
+#login-view {
+  --lx-ease: cubic-bezier(.2, .8, .2, 1);
+  --lx-ease-pop: cubic-bezier(.3, 1.5, .5, 1);
+  --lx-r-lg: 20px; --lx-r-md: 14px; --lx-r-sm: 11px;
+  --lx-hairline: linear-gradient(150deg, rgba(255,255,255,.30), rgba(255,255,255,.10) 42%, rgba(255,255,255,.03));
+  --lx-ink-hi: rgba(255,255,255,.96);
+  --lx-pad-x: clamp(16px, 3.2vw, 44px);
+}
+#login-view.lx-play .lx-i { animation: lxUp .8s var(--lx-ease) both; animation-delay: var(--d, 0s); }
+@keyframes lxUp { from { opacity: 0; transform: translateY(16px) scale(.99); } to { opacity: 1; transform: none; } }
+
+/* ---------- 1) المسرح: شاشة واحدة بلا سكرول ---------- */
+#login-view.login-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(8px, 1.5vh, 18px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(14px, 2.4vh, 26px) var(--lx-pad-x) clamp(10px, 1.6vh, 16px);
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 12% 2%, rgba(56,189,248,.24), transparent 58%),
+    radial-gradient(110% 90% at 92% 98%, rgba(45,212,191,.20), transparent 60%),
+    var(--grad);
+}
+#login-view.login-wrap > *:not(.lx-bg):not(.lx-float) { position: relative; z-index: 1; }
+
+/* ---------- 2) طبقات الخلفية الحية ---------- */
+.lx-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.lx-bg > .lx-aurora, .lx-bg > .lx-mesh, .lx-bg > .lx-noise, .lx-bg > .lx-vignette {
+  position: absolute; inset: 0; }
+.lx-bg > .lx-aurora i { position: absolute; display: block; border-radius: 50%; will-change: transform; }
+.lx-bg > .lx-aurora .a1 { width: min(58vh, 620px); aspect-ratio: 1; top: -12%; inset-inline-start: -8%;
+  background: radial-gradient(circle at 34% 34%, rgba(96,165,250,.46), rgba(96,165,250,0) 62%);
+  animation: lxDraft1 28s ease-in-out infinite alternate; }
+.lx-bg > .lx-aurora .a2 { width: min(66vh, 720px); aspect-ratio: 1; bottom: -16%; inset-inline-end: -10%;
+  background: radial-gradient(circle at 60% 42%, rgba(45,212,191,.42), rgba(45,212,191,0) 64%);
+  animation: lxDraft2 36s ease-in-out infinite alternate; }
+.lx-bg > .lx-aurora .a3 { width: min(40vh, 420px); aspect-ratio: 1; top: 46%; inset-inline-start: 44%;
+  background: radial-gradient(circle, rgba(129,140,248,.34), rgba(129,140,248,0) 66%);
+  animation: lxDraft3 32s ease-in-out infinite alternate; }
+@keyframes lxDraft1 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(44px,58px,0) scale(1.16); } }
+@keyframes lxDraft2 { from { transform: translate3d(0,0,0) scale(1.06); } to { transform: translate3d(-52px,-40px,0) scale(.92); } }
+@keyframes lxDraft3 { from { transform: translate3d(0,0,0) scale(.92); } to { transform: translate3d(-38px,44px,0) scale(1.2); } }
+
+.lx-bg > .lx-mesh { opacity: .5;
+  background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 6%, #000 22%, transparent 78%);
+          mask-image: radial-gradient(120% 90% at 50% 6%, #000 22%, transparent 78%);
+  animation: lxMesh 26s ease-in-out infinite alternate; }
+@keyframes lxMesh { from { opacity: .30; background-position: 0 0; } to { opacity: .58; background-position: 26px 16px; } }
+
+/* حبيبات خفيفة ثابتة (صورة واحدة متكررة — بلا تكلفة على الفريمات) */
+.lx-bg > .lx-noise { opacity: .055; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* ظلال حواف بتدي عمق للوحة */
+.lx-bg > .lx-vignette { background: radial-gradient(120% 100% at 50% 42%, transparent 52%, rgba(3,10,24,.55) 100%); }
+
+/* حلقات شبحية بطيئة — الأنيميشن الوحيد اللي بيظهر فيها موضع الشرطات */
+.lx-bg > .lx-beam { position: absolute; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.14);
+  will-change: transform; animation: lxSpin linear infinite; }
+.lx-bg > .lx-beam.b1 { width: min(86vw, 760px); aspect-ratio: 1; top: -22%; inset-inline-start: -12%; animation-duration: 190s; }
+.lx-bg > .lx-beam.b2 { width: min(96vw, 900px); aspect-ratio: 1; bottom: -34%; inset-inline-end: -14%;
+  border-color: rgba(255,255,255,.09); animation-duration: 260s; animation-direction: reverse; }
+@keyframes lxSpin { to { transform: rotate(360deg); } }
+
+/* ---------- 3) الشريط العلوي ---------- */
+.lx-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; }
+#login-view .brand-row { align-items: center; gap: 13px; }
+#login-view .brand-logo {
+  width: clamp(40px, 5.4vh, 50px); height: auto; aspect-ratio: 1; border-radius: 15px; font-size: clamp(19px, 2.4vh, 24px);
+  background: linear-gradient(140deg, #7dd3fc, #38bdf8 46%, #0ea5e9);
+  box-shadow: 0 10px 26px rgba(14,165,233,.42), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -6px 14px rgba(2,6,23,.22);
+  animation: lxFloat 7s ease-in-out infinite; }
+@keyframes lxFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#login-view .brand-name { font-size: clamp(16px, 2.2vh, 20px); font-weight: 900; letter-spacing: -.2px; color: #fff; }
+#login-view .brand-sub { font-size: clamp(10px, 1.4vh, 12px); opacity: .74; color: #fff; }
+.lx-eyebrow { display: flex; align-items: center; gap: 8px; font-size: clamp(9.5px, 1.4vh, 11.5px);
+  letter-spacing: .3px; opacity: .92; padding: 6px 12px; border-radius: 99px; white-space: nowrap;
+  border: 1px solid transparent;
+  background: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.04)) padding-box, var(--lx-hairline) border-box; }
+.lx-eyebrow .lx-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52,211,153,.18); animation: lxPulse 2.8s ease-out infinite; }
+
+/* ---------- 4) المنتصف: العنوان + البطاقة ---------- */
+.lx-mid { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(8px, 1.5vh, 18px); min-height: 0; text-align: center; }
+.lx-title { margin: 0; font-size: clamp(20px, min(2.9vw, 3vh), 30px); font-weight: 900;
+  line-height: 1.26; letter-spacing: -.6px; max-width: 26ch; text-shadow: 0 2px 26px rgba(2,8,23,.4); }
+.lx-title .lx-accent {
+  background: linear-gradient(96deg, #bae6fd, #7dd3fc 24%, #5eead4 52%, #a5b4fc 76%, #bae6fd);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: lxHue 11s linear infinite; }
+@keyframes lxHue { from { background-position: 0% 50%; } to { background-position: 220% 50%; } }
+.lx-mid .sub { margin: 0; font-size: clamp(11.5px, 1.7vh, 15px); line-height: 1.85; opacity: .88; max-width: 66ch; }
+
+/* البطاقة */
+.lx-card { width: min(432px, 100%); display: flex; flex-direction: column;
+  gap: clamp(9px, 1.4vh, 12px); padding: clamp(14px, 1.8vh, 18px) clamp(16px, 2.6vw, 24px);
+  border-radius: 22px; text-align: start; color: var(--text);
+  background: var(--card); border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(2,8,23,.14),
+              0 36px 74px -34px rgba(2,8,23,.78),
+              0 0 64px -14px color-mix(in srgb, var(--cyan) 30%, transparent),
+              inset 0 1px 0 rgba(255,255,255,.55); }
+.lx-card::before { content: ''; position: absolute; inset-inline: 26px; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cyan) 70%, transparent), transparent); }
+
+/* ---------- 5) كروت عائمة (تزيين على الشاشات العريضة) ---------- */
+#login-view .lx-float.lx-i { animation: lxUp .8s var(--lx-ease) both, lxBob 9s ease-in-out infinite;
+  animation-delay: var(--d, 0s), calc(var(--d, 0s) + .8s); }
+.lx-float { position: absolute; z-index: 1; display: flex; align-items: center; gap: 11px;
+  padding: 11px 15px; border-radius: 15px; font-size: 11.5px; color: #fff; pointer-events: none;
+  direction: rtl; text-align: start; white-space: nowrap; will-change: transform;
+  border: 1px solid transparent;
+  background: linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,.05)) padding-box, var(--lx-hairline) border-box;
+  box-shadow: 0 22px 46px -26px rgba(2,8,23,.85), inset 0 1px 0 rgba(255,255,255,.15); }
+.lx-float b { font-weight: 850; }
+.lx-float > div > span { display: block; margin-top: 2px; opacity: .78; font-size: 11px; }
+.lx-float .fl-ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+  font-size: 15px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.15); }
+@keyframes lxBob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-9px) rotate(-.5deg); } }
+.lx-float.f1 { top: 18%; inset-inline-start: 2%; }
+.lx-float.f2 { top: 58%; inset-inline-end: 2%; animation-duration: 11s; animation-delay: var(--d,0s), 1.6s; }
+.lx-float.f3 { bottom: 17%; inset-inline-start: 4%; animation-duration: 13s; animation-delay: var(--d,0s), 2.4s; }
+
+/* ---------- 6) شريط المسار (جوه التيليمتري) ---------- */
+.lx-route { direction: ltr; margin: 0; padding: 0; border: none; border-radius: 0; min-width: 0;
+  background: none; box-shadow: none; }
+.lx-route .lx-cap { direction: rtl; display: flex; align-items: center; gap: 7px;
+  font-size: 10.5px; opacity: .8; margin-bottom: 7px; white-space: nowrap; }
+.lx-route .lx-cap b { font-weight: 800; opacity: 1; }
+.lx-route .lx-cap .lx-eta { margin-inline-start: auto; padding: 2px 8px; border-radius: 99px; font-size: 10px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); }
+.lx-line { position: relative; height: 5px; border-radius: 99px; margin: 0 14px;
+  background: linear-gradient(90deg, rgba(255,255,255,.16), rgba(255,255,255,.26)); }
+.lx-line .lx-fill { position: absolute; inset: 0; border-radius: 99px; transform-origin: left center; transform: scaleX(0);
+  background: linear-gradient(90deg, #7dd3fc, #34d399); box-shadow: 0 0 14px rgba(94,234,212,.45);
+  animation: lxFill 12s ease-in-out infinite; }
+@keyframes lxFill { 0% { transform: scaleX(.02); opacity: .3; } 8% { opacity: 1; }
+  86% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: .25; } }
+.lx-pin { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: rgba(255,255,255,.5); border: 2px solid rgba(255,255,255,.8); transition: background .3s; }
+.lx-pin.end { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-color: #6ee7b7; }
+.lx-pin.on { animation: lxArrive 12s ease-in-out infinite; }
+@keyframes lxArrive { 0%, 4% { box-shadow: 0 0 0 0 rgba(52,211,153,.5); background: rgba(255,255,255,.5); }
+  12% { box-shadow: 0 0 0 8px rgba(52,211,153,0); background: #34d399; }
+  82% { background: #34d399; } 100% { background: rgba(255,255,255,.5); } }
+.lx-bus { position: absolute; top: 50%; left: 0; font-size: 18px; line-height: 1; transform: translate(-50%,-50%);
+  filter: drop-shadow(0 8px 14px rgba(2,8,23,.5)); animation: lxRun 12s ease-in-out infinite; }
+@keyframes lxRun { 0% { left: 0%; opacity: 0; } 7% { opacity: 1; } 50% { transform: translate(-50%,-58%); }
+  90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+.lx-stops { direction: rtl; display: flex; justify-content: space-between; margin: 7px 6px 0; font-size: 10px; opacity: .8; }
+.lx-stops span { flex: 1; text-align: center; white-space: nowrap; }
+.lx-stops span:first-child { text-align: right; }
+.lx-stops span:last-child { text-align: left; color: #a7f3d0; opacity: 1; }
+
+/* ---------- 7) شريط التيليمتري السفلي ---------- */
+.lx-hud { display: grid; grid-template-columns: minmax(0, auto) minmax(90px, 1fr) minmax(0, auto);
+  align-items: center; gap: clamp(12px, 2vw, 26px);
+  padding: clamp(9px, 1.4vh, 14px) clamp(12px, 1.6vw, 20px); border-radius: 18px; min-width: 0;
+  border: 1px solid transparent;
+  background: linear-gradient(rgba(255,255,255,.075), rgba(255,255,255,.035)) padding-box, var(--lx-hairline) border-box;
+  box-shadow: 0 22px 46px -30px rgba(2,8,23,.85), inset 0 1px 0 rgba(255,255,255,.12); }
+.lx-hud > .live-strip { margin: 0; padding: 0; border: none; background: none; box-shadow: none;
+  justify-content: flex-start; font-size: clamp(10.5px, 1.5vh, 12.5px); white-space: nowrap; }
+.lx-hud > .live-strip:hover { background: none; transform: none; }
+.live-strip { display: flex; align-items: center; gap: 9px; }
+.live-strip b { font-weight: 800; }
+.lx-hud > .hero-stats { margin: 0; }
+
+/* الأرقام — شيبس مدمجة بدل الكروت الكبيرة */
+.hero-stats { display: flex; align-items: stretch; gap: clamp(10px, 1.6vw, 20px); }
+.hero-stat { position: relative; display: block; min-width: 0; text-align: center; padding: 0 0 0 0;
+  border: none; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: transform .32s var(--lx-ease); }
+.hero-stat::before { content: ''; position: absolute; inset-inline-start: calc(clamp(10px, 1.6vw, 20px) / -2); top: 8%; bottom: 8%;
+  width: 1px; background: rgba(255,255,255,.16); }
+.hero-stat:first-child::before { display: none; }
+.hero-stat:hover { transform: translateY(-3px); }
+.hero-stat b { display: block; font-size: clamp(15px, 2.4vh, 22px); font-weight: 900; letter-spacing: -.3px; color: var(--lx-ink-hi); }
+.hero-stat b.lx-counting { color: #99f6e4; }
+.hero-stat span { display: block; margin-top: 1px; font-size: clamp(9px, 1.3vh, 10.5px); opacity: .76; white-space: nowrap; }
+
+@keyframes lxPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.6); } 70% { box-shadow: 0 0 0 11px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+.lx-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34d399; flex: none;
+  animation: lxPulse 2.8s ease-out infinite; }
+.login-foot { margin: 0; text-align: center; font-size: 10.5px; opacity: .6; letter-spacing: .1px; }
+
+/* ---------- 8) رأس البطاقة + حالة الأنظمة ---------- */
+.lx-card-head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; }
+.lx-card-titles > * { display: block; }
+.login-title { font-size: clamp(19px, 2.4vh, 24px); font-weight: 900; letter-spacing: -.5px; }
+.lx-kicker { margin-top: 3px; font-size: clamp(10.5px, 1.5vh, 12px); color: var(--text-3); }
+.lx-toggle { width: clamp(34px, 4.6vh, 40px); aspect-ratio: 1; border-radius: 12px; font-size: 16px;
+  display: grid; place-items: center; flex: none;
+  color: var(--text-2); background: var(--card-2); border: 1px solid var(--border);
+  box-shadow: var(--shadow); transition: transform .55s var(--lx-ease), border-color .25s, color .25s, background .25s; }
+.lx-toggle:hover { border-color: var(--primary); color: var(--primary); background: var(--card); }
+.lx-toggle.lx-spin { transform: rotate(180deg) scale(1.08); }
+.lx-status { display: flex; align-items: center; gap: 7px; justify-content: center; margin: 0;
+  font-size: clamp(10px, 1.4vh, 11.5px); color: var(--text-2); padding: 6px 11px; border-radius: 99px;
+  background: color-mix(in srgb, var(--green) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--green) 26%, transparent); }
+.lx-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); animation: lxPulse 2.8s ease-out infinite; }
+
+/* ---------- 9) كنترول الأدوار المقسّم (مؤشر شغّال) ---------- */
+.role-cards { position: relative; gap: 4px; padding: 5px; border-radius: 17px;
+  background: var(--inset); border: 1px solid var(--border); }
+.role-cards .lx-seg { position: absolute; top: 5px; bottom: 5px; left: 0; width: var(--seg-w, 33.33%);
+  border-radius: 13px; background: var(--card); border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--primary) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.7);
+  transform: translateX(var(--seg-x, 0)); transition: transform .42s var(--lx-ease), width .42s var(--lx-ease); }
+.role-card { position: relative; z-index: 1; border: none; background: transparent; padding: 9px 5px 8px;
+  line-height: 1.3; border-radius: 13px; transition: transform .24s var(--lx-ease), color .2s; }
+.role-card:hover { transform: translateY(-2px); }
+.role-card:active { transform: translateY(0) scale(.985); }
+.role-card.active { background: transparent; box-shadow: none; animation: none; }
+.role-card.active b { color: var(--primary); }
+.role-card .ic { font-size: 17px; margin-bottom: 3px; transition: transform .32s var(--lx-ease-pop); }
+.role-card:hover .ic, .role-card.active .ic { transform: translateY(-2px) scale(1.1); }
+.role-card b { font-size: 12px; }
+.role-card span { font-size: 10px; opacity: .85; }
+#login-view .role-card.active::after { content: '✓'; position: absolute; inset-inline-end: 6px; top: 5px;
+  width: 16px; height: 16px; border-radius: 50%; background: var(--primary); color: #fff;
+  font-size: 9.5px; line-height: 16px; text-align: center; animation: lxBadge .4s var(--lx-ease-pop); }
+@keyframes lxBadge { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+#login-view .role-note.lx-note-in { animation: lxNoteIn .48s var(--lx-ease); }
+@keyframes lxNoteIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.role-note { margin: 0; padding: 7px 10px; border-radius: var(--lx-r-sm); font-size: 10px; line-height: 1.55;
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-inline-start-width: 3px; }
+
+/* ---------- 10) لوحة الحقول ---------- */
+#login-form { display: block; }
+.lx-panel { padding: clamp(13px, 1.8vh, 17px) clamp(13px, 1.9vh, 18px); border-radius: var(--lx-r-lg); display: flex;
+  flex-direction: column; gap: clamp(10px, 1.5vh, 12px);
+  background: color-mix(in srgb, var(--card-2) 60%, var(--card)); border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15,23,42,.05), inset 0 1px 0 rgba(255,255,255,.4); }
+.lx-panel .field { gap: 5px; }
+.f-lbl { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 800; color: var(--text-2);
+  letter-spacing: .1px; line-height: 1.3; }
+.f-lbl svg { width: 14px; height: 14px; color: var(--text-3); transition: color .25s, transform .25s var(--lx-ease-pop); }
+.lx-panel .field:focus-within .f-lbl svg { color: var(--primary); transform: scale(1.12); }
+.lx-panel .input { height: clamp(40px, 5.2vh, 44px); border-radius: var(--lx-r-sm); font-size: 13px;
+  padding-inline: 38px 14px; background: var(--card);
+  transition: border-color .22s, box-shadow .3s, background .22s; }
+.lx-panel .input:focus { background: var(--card); box-shadow: 0 0 0 4px var(--ring); }
+.lx-panel .input-wrap { display: block; }
+.lx-panel .input-wrap::after { content: ''; position: absolute; inset-inline: 9px; bottom: 4px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--cyan)); transform: scaleX(0);
+  transition: transform .42s var(--lx-ease); }
+.lx-panel .input-wrap:focus-within::after { transform: scaleX(1); }
+.lx-panel .input-wrap .suffix { inset-inline-start: 11px; font-size: 14px; transition: transform .3s var(--lx-ease-pop), color .2s; }
+/* زرار عين الباسورد: 30×30 للهدف اللمسي + خلفية خفيفة عند الهوفر */
+.lx-panel .input-wrap .suffix:is(button) {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  border-radius: 8px; cursor: pointer;
+}
+.lx-panel .input-wrap .suffix:is(button):hover { color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.lx-panel .input-wrap .suffix:is(button):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.lx-panel .field.err .input-wrap .suffix { color: var(--red); }
+.lx-panel .input-wrap .suffix.ok { color: var(--green); animation: lxPop .45s var(--lx-ease-pop); }
+@keyframes lxPop { from { transform: translateY(-50%) scale(.3); opacity: 0; } to { transform: translateY(-50%) scale(1); opacity: 1; } }
+.lx-panel .hint { font-size: 10.5px; }
+
+/* حالات الفاليديشن (نفس ألوان اللوحة — أخضر/أحمر/كهرماني) بتفضل أقوى من خلفية الحقل */
+.lx-panel .field.ok .input { background: color-mix(in srgb, var(--green) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+.lx-panel .field.err .input { background: color-mix(in srgb, var(--red) 7%, var(--card)); border-color: var(--red); }
+.lx-panel .field.warn .input, .lx-panel .field.dis .input { border-color: var(--amber); }
+.lx-panel .field.ok .input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 20%, transparent); }
+.lx-panel .field.err .input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 22%, transparent); }
+.lx-panel .field.ok .f-lbl svg { color: var(--green); }
+.lx-panel .field.err .f-lbl svg { color: var(--red); }
+.lx-panel .field.err .input-wrap::after { background: var(--red); transform: scaleX(1); }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#login-view .check-row { font-size: 11.5px; }
+#login-view .check-row input { width: 15px; height: 15px; transition: transform .2s var(--lx-ease-pop); }
+#login-view .check-row:hover input { transform: scale(1.12); }
+.lx-forgot { font: inherit; font-size: 11.5px; font-weight: 700; color: inherit; line-height: 1.4;
+  border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none;
+  background: linear-gradient(currentColor, currentColor) no-repeat right bottom / 0 1px;
+  transition: background-size .34s var(--lx-ease), color .2s; }
+.lx-forgot:hover { background-size: 100% 1px; color: var(--primary-2); }
+.lx-forgot:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- 11) زرار الدخول وشريط الثقة ---------- */
+#login-btn { position: relative; overflow: hidden; isolation: isolate; height: clamp(44px, 5.6vh, 48px); border: none;
+  border-radius: 14px; font-size: clamp(13.5px, 1.9vh, 15px); font-weight: 800; color: #fff; letter-spacing: .1px;
+  background-image: var(--grad-btn); background-size: 190% 100%;
+  box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--primary) 75%, transparent), inset 0 1px 0 rgba(255,255,255,.28);
+  animation: lxBreathe 6s ease-in-out infinite; }
+@keyframes lxBreathe { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+#login-btn::after { content: ''; position: absolute; top: -50%; bottom: -50%; width: 34%; inset-inline-start: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.34), transparent);
+  transform: skewX(-18deg); animation: lxSheen 5.2s cubic-bezier(.5,0,.5,1) infinite; }
+@keyframes lxSheen { 0%, 58% { inset-inline-start: -60%; } 90%, 100% { inset-inline-start: 125%; } }
+#login-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+#login-btn:active { transform: translateY(1px) scale(.996); }
+
+.lx-trust { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.lx-trust .badge { justify-content: center; text-align: center; font-size: 10px; padding: 6px 4px;
+  border-radius: 10px; line-height: 1.45; transition: transform .24s var(--lx-ease), box-shadow .24s; }
+.lx-trust .badge:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+/* ---------- 12) الوصول ---------- */
+#login-view :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+#login-view .lx-title :focus-visible, #login-view .lx-hud :focus-visible { outline-color: #7dd3fc; }
+#login-view ::selection { background: color-mix(in srgb, var(--primary) 24%, transparent); }
+.lx-card [data-lx-count], .lx-mid { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- 13) الاستجابة: العرض ---------- */
+@media (max-width: 1240px) { .lx-float { display: none; } }
+/* على الشاشات الأضيق من 1120 الشريط السفلي يبقى سطر واحد: خط المسار
+   بيتشال (كان بيرمي السطر التاني وياكل آخر 40px من الارتفاع المتاح). */
+@media (max-width: 1120px) {
+  .lx-hud { grid-template-columns: minmax(0,1fr) minmax(0,auto); gap: 12px; }
+  .lx-hud > .lx-route { display: none; }
+}
+@media (max-width: 720px) {
+  #login-view.login-wrap { --lx-pad-x: 14px; gap: 10px; }
+  .lx-hud { grid-template-columns: 1fr; justify-items: stretch; }
+  .lx-hud > .live-strip { white-space: normal; font-size: 10.5px; }
+  .hero-stats { justify-content: space-between; gap: 8px; }
+  .lx-route .lx-cap { font-size: 9.5px; }
+  .lx-eyebrow { display: none; }
+  .lx-mid { gap: 9px; }
+}
+@media (max-width: 420px) {
+  .lx-trust { grid-template-columns: 1fr 1fr; }
+  .lx-trust .badge:last-child { grid-column: 1 / -1; }
+  .lx-stops { display: none; }
+}
+
+/* ---------- 14) الاستجابة: الارتفاع — ضمان إن الصفحة ما تتسكرولش ----------
+   الوضع المدمج هو الافتراضي على كل مقاسات اللاب توب (≤1120px ارتفاع):
+   البطاقة بتاخد أقصر طول مضمون، وكل ما الشاشة تقصر عناصر تزيينية بتتسحب
+   واحدة ورا التانية لحد ما الكل يتقفل جوه الشاشة بلا سكرول. */
+@media (max-height: 1120px) {
+  .lx-kicker, .lx-status { display: none; }
+  .lx-card { gap: 9px; padding: 14px 18px; }
+  .lx-panel { gap: 9px; padding: 13px; }
+  /* كنترول الأدوار يبقى سطر واحد: أيقونة + اسم (بدل الوصف المتكرر) */
+  .role-card { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; }
+  .role-card .ic { margin: 0; }
+  .role-card > span:not(.ic) { display: none; }
+}
+/* الشاشات الطويلة (≥960) فيها متسع — السطر الوصفي وشريط الحالة بيرجعوا */
+@media (min-height: 960px) {
+  .lx-kicker { display: block; }
+  .lx-status { display: flex; }
+  .lx-card { gap: 12px; padding: 18px 22px; }
+  .lx-panel { gap: 12px; padding: 16px; }
+}
+@media (max-height: 900px) {
+  .lx-mid .sub { display: none; }
+  .lx-mid { gap: 9px; }
+  .lx-title { font-size: clamp(17px, min(2.7vw, 2.9vh), 23px); }
+}
+@media (max-height: 800px) {
+  /* آخر 768px على اللاب: شارات الأمان + الحشو بيتشالوا عشان البطاقة
+     تتقفل جوه الشاشة من غير أي قص (الرقم ده اتقاس فعليًا). */
+  .lx-trust { display: none; }
+  .lx-card { gap: 8px; padding: 12px 16px; }
+  .lx-panel { gap: 8px; padding: 11px 12px; }
+  #login-view.login-wrap { gap: clamp(5px, 1vh, 8px); }
+}
+@media (max-height: 760px) {
+  #login-view.login-wrap { gap: clamp(6px, 1.2vh, 10px); }
+  .lx-status { display: none; }
+  .lx-route .lx-cap, .lx-stops { display: none; }
+  .lx-panel .input { height: 38px; }
+  #login-btn { height: 42px; }
+}
+@media (max-height: 660px) {
+  .role-note { display: none; }
+  .lx-panel .hint { display: none; }
+  .lx-panel .field { gap: 4px; }
+  .lx-eyebrow { display: none; }
+}
+@media (max-height: 620px) {
+  .lx-hud, .login-foot { display: none; }
+  #login-view.login-wrap { padding-top: 12px; padding-bottom: 10px; }
+  .lx-line { height: 4px; }
+}
+@media (max-height: 520px) {
+  .lx-title, .lx-trust { display: none; }
+}
+
+/* ---------- 15) الوضع الليلي ---------- */
+[data-theme="dark"] #login-view.login-wrap {
+  background:
+    radial-gradient(120% 90% at 12% 2%, rgba(59,130,246,.26), transparent 58%),
+    radial-gradient(110% 90% at 92% 98%, rgba(45,212,191,.22), transparent 60%),
+    var(--grad); }
+[data-theme="dark"] .lx-bg > .lx-noise { opacity: .07; }
+[data-theme="dark"] .lx-card { box-shadow: 0 1px 2px rgba(0,0,0,.5), 0 40px 80px -36px rgba(0,0,0,.9),
+  0 0 70px -18px color-mix(in srgb, var(--cyan) 26%, transparent); }
+[data-theme="dark"] .lx-panel { box-shadow: none; }
+[data-theme="dark"] .lx-toggle { background: var(--inset); }
+[data-theme="dark"] .role-cards .lx-seg { border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  box-shadow: 0 10px 26px -14px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+[data-theme="dark"] #login-btn::after { opacity: .9; }
+
+/* ---------- 16) تقليل الحركة ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #login-view.lx-play .lx-i { animation: none; }
+  #login-view .lx-float.lx-i, .lx-bg > .lx-aurora i, .lx-bg > .lx-mesh, .lx-bg > .lx-beam, .lx-line .lx-fill,
+  .lx-pin.on, .lx-bus, .lx-pulse, .lx-status .dot, .lx-eyebrow .lx-dot, .brand-logo,
+  .lx-title .lx-accent, #login-btn, #login-btn::after { animation: none !important; }
+  .lx-line .lx-fill { transform: scaleX(1); opacity: .9; }
+  .lx-bus { left: 78%; opacity: 1; }
+  .lx-accent { background: none !important; -webkit-text-fill-color: currentColor; color: #a5f3fc !important; }
+  .role-cards .lx-seg { transition: none; }
+  #login-view .lx-bg > .lx-scrim, #login-view .lx-bg > #lx-3d { transition: none; }
+}
+
+/* ---------- 17) الطبقة ثلاثية الأبعاد (js/login3d.js) ----------
+   الكانفس بيات فوق طبقات الـ CSS وتحته الـ scrim، و`opacity` بيتحكم فيها
+   الـ JS نفسه (0 → 1 بالتدريج). لو WebGL مش متاح أو الفريمات بطيانة،
+   الـ JS بيشيل `lx-3d-on` ويحط `lx-3d-off` فالكانفس بيفضل شفاف 0 وتفضل
+   طبقة الـ Aurora القديمة زي ما هي — يعني مفيش أي حالة شاشة فاضية. */
+#login-view .lx-bg > #lx-3d {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%;
+  opacity: 0; transition: opacity .9s var(--lx-ease);
+  pointer-events: none;
+}
+#login-view .lx-bg > .lx-scrim {
+  position: absolute; inset: 0; opacity: 0;
+  transition: opacity 1s var(--lx-ease);
+  background:
+    radial-gradient(58% 42% at 50% 54%, rgba(4, 14, 32, .66), rgba(4, 14, 32, .34) 52%, transparent 76%),
+    linear-gradient(to bottom, rgba(4, 14, 32, .18), transparent 32%, transparent 74%, rgba(4, 14, 32, .3));
+}
+#login-view.lx-3d-on .lx-bg > .lx-scrim { opacity: 1; }
+
+/* لمّية الطبقات التقليدية عشان المشهد يبان — من غير ما تتلغى */
+#login-view.lx-3d-on .lx-bg > .lx-aurora { opacity: .74; }
+#login-view.lx-3d-on .lx-bg > .lx-mesh { opacity: .55; }
+#login-view.lx-3d-on .lx-bg > .lx-beam { opacity: .5; }
+#login-view.lx-3d-on .lx-bg > .lx-noise { opacity: .04; }
+
+/* على البادلة الواطية: بنوقف الأنيميشن CSS التقيل (الحلقات الدوّارة) وبنخفت
+   شفافيتها بالتدريج — مش display:none، لأن الاختفاء المفاجئ كان بيدي إحساس
+   إن «أجزاء بتختفي». الإيقاف بـ animation-play-state بيوفر فعلاً نفس التكلفة. */
+#login-view.lx-bg-dim .lx-bg > .lx-beam {
+  opacity: .06 !important; animation-play-state: paused;
+  transition: opacity .9s var(--lx-ease), animation-play-state 0s;
+}
+#login-view.lx-bg-dim .lx-bg > .lx-mesh { opacity: .36; transition: opacity .9s var(--lx-ease); }
+#login-view.lx-bg-dim .lx-bg > .lx-aurora { opacity: .66; transition: opacity .9s var(--lx-ease); }
+/* ملاحظة: التخفيف (lx-q-lite) بقى تشخيصي فقط — الكروت العائمة والمجسمات
+   مفيش أي كلاس بيشيلها، فشكل الشاشة ثابت مهما الجودة نزلت. */
+
+/* زجاج مزيف (بلا blur) = الافتراض الآمن على Intel HD 520: شفافيه خفيفة
+   فوق الـ scrim مباشرة، من غير إعادة بلور لكل فريم على كارت الشاشة. */
+#login-view.lx-3d-on:not(.lx-glass) .lx-card {
+  background-image: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,0) 38%, rgba(45,212,191,.07));
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+}
+/* زجاج حقيقي — بس لما المشهد شغال على أعلى بادلة وعلى جهاز بيسند backdrop-filter */
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  #login-view.lx-3d-on.lx-glass .lx-card {
+    background: color-mix(in srgb, var(--card) 58%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+  #login-view.lx-3d-on.lx-glass .lx-float {
+    background: linear-gradient(150deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)) padding-box,
+                var(--lx-hairline) border-box;
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+  #login-view.lx-3d-on.lx-glass .lx-panel { background: color-mix(in srgb, var(--card-2) 74%, transparent); }
+}
+/* الوضع الليلي: الـ scrim أغمق شوية عشان النص الفاتح يفضل واضح */
+[data-theme="dark"] #login-view.lx-3d-on .lx-bg > .lx-scrim {
+  background:
+    radial-gradient(58% 42% at 50% 54%, rgba(2, 8, 20, .72), rgba(2, 8, 20, .38) 52%, transparent 76%),
+    linear-gradient(to bottom, rgba(2, 8, 20, .22), transparent 32%, transparent 74%, rgba(2, 8, 20, .34));
+}
+#login-view.lx-3d-on .lx-card { box-shadow: 0 1px 2px rgba(2, 8, 23, .2), 0 40px 82px -34px rgba(2, 8, 23, .84),
+  0 0 74px -12px color-mix(in srgb, var(--cyan) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5); }
+

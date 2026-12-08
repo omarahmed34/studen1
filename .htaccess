@@ -1,0 +1,5 @@
+Options -Indexes
+
+<FilesMatch "(?i)\.(sql|py|ipynb|joblib|pkl|log|env|bak|ini|sqlite|db)$">
+    Require all denied
+</FilesMatch>

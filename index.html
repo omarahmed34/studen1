@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>UniMove AI — لوحة تحكم شركة النقل المتحد</title>
+<meta name="description" content="لوحة تحكم UniMove AI للنقل الجامعي الذكي — أسطول، رحلات، حضور، وتخطيط OR-Tools. مشروع تخرج.">
+<meta name="theme-color" content="#12392f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312392f'/%3E%3Cpath d='M7 10a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a2 2 0 0 1-2 2v2a2 2 0 1 1-4 0v-2h-6v2a2 2 0 1 1-4 0v-2a2 2 0 0 1-2-2z' fill='%2352b899'/%3E%3Ccircle cx='11.5' cy='15' r='1.7' fill='%2312392f'/%3E%3Ccircle cx='20.5' cy='15' r='1.7' fill='%2312392f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css?v=122">
+<link rel="stylesheet" href="css/login.css?v=114">
+<link rel="stylesheet" href="css/polish.css?v=127">
+<link rel="stylesheet" href="css/print.css?v=114" media="print">
+<script>
+/* ريفريش بلا وميض:
+   1) الثيم (لايت/دارك/سيستم) بيتحدد على <html> قبل أول رسمة، فمفيش فلاش أبيض
+      لو المستخدم شغّال بالوضع الليلي.
+   2) لو فيه توكن جلسة في نفس التبويب، اللوحة هي اللي تظهر من أول رسمة —
+      الكلاس بيتشيل في enterApp()، وفيه أمان timeout لو init اتأخر.
+   3) html.um-loading بيقفل السكرول وشاشة الإقلاع (#um-loader) لسه ظاهرة. */
+(function () {
+  var r = document.documentElement;
+  try {
+    var t = localStorage.getItem('um-theme') || 'light';
+    var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    r.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) {}
+  r.classList.add('um-loading');
+  setTimeout(function () { r.classList.remove('um-loading'); }, 6000);
+  try {
+    if (!sessionStorage.getItem('um-token')) return;
+    r.classList.add('um-boot');
+    setTimeout(function () { r.classList.remove('um-boot'); }, 1500);
+  } catch (e) {}
+})();
+</script>
+
+<!-- شاشة الإقلاع: CSS حرج داخل الـ head عشان تترسم قبل ما ملفات الستايل توصل
+     (مفيش وميض صفحة بيضاء). ملهاش علاقة بثيم اللوحة — هوية واحدة في الوضعين. -->
+<style>
+  html.um-loading { overflow: hidden; scrollbar-gutter: stable; }
+  #um-loader {
+    position: fixed; inset: 0; z-index: 2147483000;
+    display: grid; place-items: center; padding: 24px;
+    color: #eaf2ff;
+    background:
+      radial-gradient(92% 70% at 50% 6%, #1b583f 0%, rgba(18, 57, 47, 0) 62%),
+      radial-gradient(80% 70% at 88% 100%, rgba(82, 184, 153, .16), transparent 60%),
+      linear-gradient(160deg, #12392f 0%, #0d2b23 48%, #091e18 100%);
+    transition: opacity .45s ease, visibility .45s ease;
+    isolation: isolate;
+  }
+  #um-loader::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(160, 219, 188, .055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(160, 219, 188, .055) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 44%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(70% 60% at 50% 44%, #000 0%, transparent 100%);
+  }
+  #um-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .um-loader-box {
+    position: relative; display: grid; justify-items: center; gap: 11px; text-align: center;
+    animation: umLoaderIn .55s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .um-loader-logo {
+    position: relative; width: 68px; height: 68px; border-radius: 21px;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, #25866b 0%, #14765e 52%, #105943 100%);
+    border: 1px solid rgba(198, 255, 224, .32);
+    box-shadow: 0 20px 44px -18px rgba(82, 184, 153, .68), inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -8px 18px rgba(5, 50, 37, .16);
+  }
+  .um-loader-logo svg {
+    position: relative; z-index: 1; width: 39px; height: 39px;
+    fill: none; stroke: #edfff5; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px rgba(3, 43, 31, .24));
+  }
+  .um-loader-route { stroke: #b4f0d2; stroke-width: 2.2; }
+  .um-loader-node { fill: #b4f0d2; stroke: none; }
+  .um-loader-logo::before {
+    content: ''; position: absolute; inset: -5px; border-radius: 25px;
+    border: 1px solid rgba(177, 242, 207, .2);
+    box-shadow: 0 0 24px rgba(82, 184, 153, .14);
+    animation: umLoaderPulse 2.4s ease-in-out infinite;
+  }
+  .um-loader-logo::after {
+    content: ''; position: absolute; inset: -10px; border-radius: 29px;
+    border: 1px solid rgba(164, 232, 198, .18);
+    border-top-color: rgba(180, 246, 211, .82);
+    border-inline-start-color: rgba(180, 246, 211, .48);
+    animation: umLoaderSpin 5.5s linear infinite;
+  }
+  .um-loader-brand {
+    margin-top: 4px; font-size: 18px; font-weight: 900; letter-spacing: .04em;
+    color: #f4f8ff; text-shadow: 0 2px 18px rgba(82, 184, 153, .35);
+  }
+  .um-loader-sub { margin: 0; font-size: 11.5px; font-weight: 600; color: rgba(214, 232, 255, .62); }
+  .um-loader-track {
+    width: 156px; height: 4px; margin-top: 3px; border-radius: 999px; overflow: hidden;
+    background: rgba(255, 255, 255, .13); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+  }
+  .um-loader-track > span {
+    display: block; width: 42%; height: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, #52b899, #b4f0d2);
+    box-shadow: 0 0 12px rgba(82, 184, 153, .7);
+    animation: umLoaderSlide 1.15s cubic-bezier(.55, .1, .45, .9) infinite;
+  }
+  @keyframes umLoaderIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes umLoaderSpin { to { transform: rotate(360deg); } }
+  @keyframes umLoaderPulse { 50% { opacity: .48; transform: scale(1.055); } }
+  @keyframes umLoaderSlide { from { transform: translateX(-115%); } to { transform: translateX(350%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .um-loader-box { animation: none; }
+    .um-loader-logo::before, .um-loader-logo::after, .um-loader-track > span { animation: none; }
+    .um-loader-track > span { width: 100%; }
+  }
+  @media print { #um-loader { display: none !important; } }
+</style>
+<noscript><style>#um-loader { display: none !important; }</style></noscript>
+</head>
+<body data-theme="light">
+
+<!-- ═══ شاشة الإقلاع — بتظهر مع كل ريفريش وتختفي أول ما الصفحة تجهز ═══ -->
+<div id="um-loader" role="status" aria-live="polite" aria-label="جاري تحميل لوحة UniMove AI">
+  <div class="um-loader-box">
+    <div class="um-loader-logo" aria-hidden="true">
+      <svg viewBox="0 0 40 40">
+        <path d="M20 36S7.5 24.7 7.5 15a12.5 12.5 0 1 1 25 0C32.5 24.7 20 36 20 36Z"/>
+        <path class="um-loader-route" d="M13.5 19.5l5-5 4.5 4.5 4-4"/>
+        <path class="um-loader-route" d="M23.5 15h3.5v3.5"/>
+        <circle class="um-loader-node" cx="13.5" cy="19.5" r="1.7"/>
+      </svg>
+    </div>
+    <div class="um-loader-brand en">UniMove AI</div>
+    <p class="um-loader-sub">بنحضّر بيانات التشغيل…</p>
+    <div class="um-loader-track" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     مجموعة الأيقونات (SVG sprite) — خط واحد بلون currentColor فبتورث
+     لون النص تلقائيًا في الوضعين. بتُستدّى بـ <svg class="ic"><use href="#um-…"/></svg>
+     ══════════════════════════════════════════════════════════════ -->
+<svg id="um-icons" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="um-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></symbol>
+  <symbol id="um-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.6"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="um-check-square" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.8 12.4l2.9 2.9 5.5-6.2"/></symbol>
+  <symbol id="um-bus" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="14" rx="3"/><path d="M3 11h18M7.5 17.5V20M16.5 17.5V20M7 14.6h.01M17 14.6h.01"/></symbol>
+  <symbol id="um-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v5.8M4.2 15.5l5.4-2M19.8 15.5l-5.4-2"/></symbol>
+  <symbol id="um-cap" viewBox="0 0 24 24"><path d="M12 4L2.5 8.5 12 13l9.5-4.5L12 4z"/><path d="M6.5 10.8V15c0 1.8 2.5 3.2 5.5 3.2s5.5-1.4 5.5-3.2v-4.2M21.5 8.5V14"/></symbol>
+  <symbol id="um-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.4c0 4.7-3.1 7.9-7.5 9.6-4.4-1.7-7.5-4.9-7.5-9.6V6L12 3z"/><path d="M8.8 12.2l2.3 2.3 4.1-4.6"/></symbol>
+  <symbol id="um-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.8"/><path d="M10.5 18.5h3M10 5.5h4"/></symbol>
+  <symbol id="um-brain" viewBox="0 0 24 24"><path d="M12 4.2a3.4 3.4 0 00-3.3 4.2A3.5 3.5 0 006 12a3.4 3.4 0 002.6 3.4A3.3 3.3 0 0012 19.8a3.3 3.3 0 003.4-4.4A3.4 3.4 0 0018 12a3.5 3.5 0 00-2.7-3.6A3.4 3.4 0 0012 4.2z"/><path d="M12 4.2v15.6"/></symbol>
+  <symbol id="um-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M8.6 18h4.4a4.5 4.5 0 004.5-4.5V8.6"/><path d="M15.4 10.6L17.5 8l2.1 2.6"/></symbol>
+  <symbol id="um-bell" viewBox="0 0 24 24"><path d="M18 9.5a6 6 0 10-12 0c0 4.6-2.2 6-2.2 6h16.4S18 14.1 18 9.5z"/><path d="M10.2 19.4a2.3 2.3 0 003.6 0"/></symbol>
+  <symbol id="um-chat" viewBox="0 0 24 24"><path d="M20.5 11.7c0 4.2-3.8 7.6-8.5 7.6-1.2 0-2.4-.2-3.5-.6L4 20.5l1.7-3.3A7.2 7.2 0 013.5 11.7C3.5 7.5 7.3 4 12 4s8.5 3.5 8.5 7.7z"/></symbol>
+  <symbol id="um-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+  <symbol id="um-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8L20.6 20.6"/></symbol>
+  <symbol id="um-moon" viewBox="0 0 24 24"><path d="M20.6 13.4A8.8 8.8 0 119.4 3.2a7 7 0 0011.2 10.2z"/></symbol>
+  <symbol id="um-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></symbol>
+  <symbol id="um-print" viewBox="0 0 24 24"><path d="M7 8.5V4h10v4.5"/><rect x="3.5" y="8.5" width="17" height="8" rx="2.2"/><path d="M7 13.5h10V21H7z"/></symbol>
+  <symbol id="um-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M17.6 6.6a8 8 0 11-11.2 0"/></symbol>
+  <symbol id="um-alert" viewBox="0 0 24 24"><path d="M12 3.6L21.8 20.4H2.2L12 3.6z"/><path d="M12 10v4.2M12 17.4h.01"/></symbol>
+  <symbol id="um-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M8 12.3l2.8 2.8L16.2 9.4"/></symbol>
+  <symbol id="um-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+  <symbol id="um-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 11.2V16M12 8.2h.01"/></symbol>
+  <symbol id="um-left" viewBox="0 0 24 24"><path d="M19 12H5.6M11.4 6.2L5.6 12l5.8 5.8"/></symbol>
+  <symbol id="um-right" viewBox="0 0 24 24"><path d="M5 12h13.4M12.6 6.2L18.4 12l-5.8 5.8"/></symbol>
+  <symbol id="um-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="um-filter" viewBox="0 0 24 24"><path d="M3.2 5h17.6l-6.9 8.2V20l-3.8-2.2v-4.6L3.2 5z"/></symbol>
+  <symbol id="um-download" viewBox="0 0 24 24"><path d="M12 3.6v10.8M7.4 10L12 14.6 16.6 10"/><path d="M4.2 19.6h15.6"/></symbol>
+  <symbol id="um-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 6.8v5.4l3.6 2.1"/></symbol>
+  <symbol id="um-pin" viewBox="0 0 24 24"><path d="M12 21.2s6.8-6.4 6.8-11a6.8 6.8 0 10-13.6 0c0 4.6 6.8 11 6.8 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="um-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.4" width="15" height="10.4" rx="2.6"/><path d="M8 10.4V8a4 4 0 018 0v2.4M12 14.4v2.6"/></symbol>
+  <symbol id="um-eye" viewBox="0 0 24 24"><path d="M2.6 12S6.1 5.6 12 5.6 21.4 12 21.4 12 17.9 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="um-eye-off" viewBox="0 0 24 24"><path d="M4.4 4.4l15.2 15.2"/><path d="M9.9 6.1A9.6 9.6 0 0112 5.6c5.9 0 9.4 6.4 9.4 6.4a17.6 17.6 0 01-3.4 4.3M6.4 8.4A17.2 17.2 0 002.6 12S6.1 18.4 12 18.4c1.3 0 2.5-.3 3.5-.7"/><path d="M10 10.2a2.9 2.9 0 004 4"/></symbol>
+  <symbol id="um-zap" viewBox="0 0 24 24"><path d="M13.2 2.8L4.6 13.6h6.2l-.6 7.6 8.8-11.2h-6.2l.4-7.2z"/></symbol>
+  <symbol id="um-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.6" ry="3"/><path d="M4.4 6v12c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3V6"/><path d="M4.4 12c0 1.7 3.4 3 7.6 3s7.6-1.3 7.6-3"/></symbol>
+  <symbol id="um-wifi" viewBox="0 0 24 24"><path d="M4.6 12.4a10.6 10.6 0 0114.8 0M7.8 15.8a6.2 6.2 0 018.4 0"/><path d="M12 19.2h.01"/></symbol>
+  <symbol id="um-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.7-6"/><path d="M20 4.4V9.6h-5.2"/></symbol>
+  <symbol id="um-box" viewBox="0 0 24 24"><path d="M12 3.2l8 4.2v9.2L12 20.8 4 16.6V7.4l8-4.2z"/><path d="M4.4 7.8L12 11.8l7.6-4M12 11.8v9"/></symbol>
+  <symbol id="um-send" viewBox="0 0 24 24"><path d="M21 3.4L10.6 13.8M21 3.4l-6.6 17.2-3.8-6.8-6.8-3.8L21 3.4z"/></symbol>
+  <symbol id="um-up" viewBox="0 0 24 24"><path d="M3.4 17.2l6-6 4 4 7.2-7.6"/><path d="M15.4 7.6h5.2v5.2"/></symbol>
+  <symbol id="um-down" viewBox="0 0 24 24"><path d="M3.4 6.8l6 6 4-4 7.2 7.6"/><path d="M15.4 16.4h5.2v-5.2"/></symbol>
+  <symbol id="um-users" viewBox="0 0 24 24"><circle cx="9.2" cy="8" r="3.6"/><path d="M3.2 20a6 6 0 0112 0"/><path d="M16.4 5.2a3.6 3.6 0 010 6.6M17.6 14.4A6 6 0 0121 20"/></symbol>
+  <symbol id="um-map" viewBox="0 0 24 24"><path d="M9 4.4L3.2 6.6v13L9 17.4l6 2.2 5.8-2.2v-13L15 6.6 9 4.4z"/><path d="M9 4.4v13M15 6.6v13"/></symbol>
+  <symbol id="um-chart" viewBox="0 0 24 24"><path d="M3.6 20.4h17M6.6 20.4v-7.2M11.4 20.4V5.4M16.2 20.4v-9.6"/></symbol>
+  <symbol id="um-clipboard" viewBox="0 0 24 24"><rect x="5.5" y="4.4" width="13" height="16.4" rx="2.6"/><path d="M9.4 4.4V3h5.2v1.4M9 10.4h6M9 14.4h4"/></symbol>
+  <symbol id="um-key" viewBox="0 0 24 24"><circle cx="8" cy="15.6" r="4.2"/><path d="M11 12.6L20.4 3.2M16.8 6.8l2.6 2.6"/></symbol>
+  <symbol id="um-mail" viewBox="0 0 24 24"><rect x="2.8" y="5" width="18.4" height="14" rx="2.6"/><path d="M3.6 7l8.4 6 8.4-6"/></symbol>
+  <symbol id="um-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12h.01"/></symbol>
+  <symbol id="um-building" viewBox="0 0 24 24"><path d="M4.5 20.5V4.6h10.2v15.9M14.7 9.6h4.8v10.9"/><path d="M7.6 8h4M7.6 11.6h4M7.6 15.2h4M17 13h1.2M17 16.4h1.2M3.2 20.5h17.6"/></symbol>
+  <symbol id="um-edit" viewBox="0 0 24 24"><path d="M4.4 19.6h4.2L19.4 8.8a2.1 2.1 0 000-3l-1.2-1.2a2.1 2.1 0 00-3 0L4.4 15.4v4.2z"/><path d="M13.8 7.2l3 3"/></symbol>
+  <symbol id="um-trash" viewBox="0 0 24 24"><path d="M4.6 6.6h14.8M9.6 6.6V4.2h4.8v2.4M6.6 6.6l1 13.2h8.8l1-13.2"/><path d="M10.4 10.4v6M13.6 10.4v6"/></symbol>
+  <symbol id="um-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2M12 3.2c2.4 2.6 3.6 5.6 3.6 8.8s-1.2 6.2-3.6 8.8c-2.4-2.6-3.6-5.6-3.6-8.8S9.6 5.8 12 3.2z"/></symbol>
+  <symbol id="um-crown" viewBox="0 0 24 24"><path d="M3.5 7.5l3.6 3.2L12 5.4l4.9 5.3 3.6-3.2-1.8 11.1H5.3L3.5 7.5z"/><path d="M5.3 18.6h13.4"/></symbol>
+  <symbol id="um-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><path d="M13.5 13.5h3v3h-3zM17.5 17.5h3v3h-3z"/></symbol>
+  <symbol id="um-scan" viewBox="0 0 24 24"><path d="M4 8.5V5.6A1.6 1.6 0 015.6 4H8.5M15.5 4h2.9A1.6 1.6 0 0120 5.6v2.9M20 15.5v2.9a1.6 1.6 0 01-1.6 1.6h-2.9M8.5 20H5.6A1.6 1.6 0 014 18.4v-2.9"/><path d="M4 12h16"/></symbol>
+  <symbol id="um-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10"/><path d="M7.5 3.5v3.2c0 1.9 4.5 3.6 4.5 5.3s-4.5 3.4-4.5 5.3v3.2M16.5 3.5v3.2c0 1.9-4.5 3.6-4.5 5.3s4.5 3.4 4.5 5.3v3.2"/></symbol>
+  <symbol id="um-file" viewBox="0 0 24 24"><path d="M13.4 3.4H7.2A2 2 0 005.2 5.4v13.2a2 2 0 002 2h9.6a2 2 0 002-2V8.6l-5.4-5.2z"/><path d="M13.2 3.6v5.2h5.4M8.6 13.4h6.8M8.6 16.6h4.4"/></symbol>
+  <symbol id="um-ticket" viewBox="0 0 24 24"><path d="M3.6 7.4A1.6 1.6 0 005.2 5.8h13.6a1.6 1.6 0 001.6 1.6v3.1a1.9 1.9 0 000 3v3.1a1.6 1.6 0 00-1.6 1.6H5.2a1.6 1.6 0 00-1.6-1.6v-3.1a1.9 1.9 0 000-3z"/><path d="M9.6 8.2v1.6M9.6 12v1.6M9.6 15.8v1.4"/></symbol>
+  <symbol id="um-palette" viewBox="0 0 24 24"><path d="M12 3.4c-4.8 0-8.6 3.6-8.6 8.2 0 4.5 3.3 7.2 6.3 7.2 1.6 0 2.3-.9 2.3-1.8 0-.8-.6-1.2-.6-1.9 0-.8.7-1.4 1.7-1.4h1.9c2.7 0 4.7-1.9 4.7-4.4 0-3.3-3.4-5.9-7.7-5.9z"/><circle cx="7.6" cy="10.4" r="1.1"/><circle cx="11" cy="7.4" r="1.1"/><circle cx="15.4" cy="8.6" r="1.1"/></symbol>
+  <symbol id="um-flask" viewBox="0 0 24 24"><path d="M9.4 3.6h5.2M10.4 3.6v5.1L5.9 17.4a2 2 0 001.7 3h8.8a2 2 0 001.7-3l-4.5-8.7V3.6"/><path d="M7.8 14.2h8.4"/></symbol>
+  <symbol id="um-monitor" viewBox="0 0 24 24"><rect x="3" y="4.4" width="18" height="12.2" rx="2"/><path d="M9 20.6h6M12 16.6v4"/><path d="M6.6 8h7.2"/></symbol>
+  <symbol id="um-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="um-puzzle" viewBox="0 0 24 24"><path d="M10.4 4.2a2 2 0 014 0v1.5h3.2a1.4 1.4 0 011.4 1.4v3.1h-1.5a2 2 0 000 4h1.5v3.1a1.4 1.4 0 01-1.4 1.4h-3.2v-1.5a2 2 0 00-4 0v1.5H6.7a1.4 1.4 0 01-1.4-1.4v-3.1h1.5a2 2 0 000-4H5.3V7.1a1.4 1.4 0 011.4-1.4h3.7z"/></symbol>
+</svg>
+
+<!-- ══════════════════════════════════════════════════════════════
+     شاشة 14 — تسجيل دخول الداشبورد (RBAC)
+     ══════════════════════════════════════════════════════════════ -->
+<main id="login-view" class="login-wrap lx-stage">
+
+  <!-- ═══ طبقات الخلفية الحية (كامل الشاشة) ═══ -->
+  <div class="lx-bg" aria-hidden="true">
+    <div class="lx-aurora"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+    <div class="lx-mesh"></div>
+    <span class="lx-beam b1"></span>
+    <span class="lx-beam b2"></span>
+    <!-- طبقة Three.js (js/login3d.js) — بتشتغل فوق الـ CSS وبتطفي نفسها لوحدها لو الجهاز ضعيف -->
+    <canvas id="lx-3d"></canvas>
+    <div class="lx-scrim"></div>
+    <div class="lx-noise"></div>
+    <div class="lx-vignette"></div>
+  </div>
+
+  <!-- ═══ الشريط العلوي: البراند + الحالة ═══ -->
+  <header class="lx-topbar">
+    <div class="brand-row lx-i" style="--d:.04s">
+      <div class="brand-logo"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></div>
+      <div><div class="brand-name en">UniMove AI</div><div class="brand-sub">لوحة تحكم شركة النقل المتحد</div></div>
+    </div>
+    <span class="lx-eyebrow lx-i" style="--d:.1s"><span class="lx-dot"></span>منصّة تشغيل داخلية • <span class="en">v2.6</span></span>
+  </header>
+
+  <!-- ═══ المنتصف: مقدمة الهوية + كارت الدخول ═══ -->
+  <div class="lx-mid">
+    <section class="lx-intro" aria-labelledby="lx-headline">
+      <span class="lx-live lx-i" style="--d:.14s"><span class="lx-pulse" aria-hidden="true"></span>مباشرة الآن • <b class="en">18</b> حافلة على الطريق</span>
+      <h1 class="lx-title lx-i" id="lx-headline" style="--d:.18s">غرفة التحكم في <span class="lx-accent">النقل الجامعي الذكي</span></h1>
+      <p class="sub lx-i" style="--d:.22s">جدولة الرحلات، متابعة الحافلات لحظة بلحظة، تحليلات <span class="en">AI</span> وتقسيم الأسطول بإدارة <span class="en">OR-Tools</span> — من مكان واحد وبصلاحيات لكل دور.</p>
+      <div class="lx-feats lx-i" style="--d:.26s" aria-hidden="true">
+        <span class="lx-feat"><svg class="ic" aria-hidden="true"><use href="#um-route"/></svg>تتبع لحظي</span>
+        <span class="lx-feat"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg>جدولة <span class="en">OR-Tools</span></span>
+        <span class="lx-feat"><svg class="ic" aria-hidden="true"><use href="#um-shield"/></svg>صلاحيات <span class="en">RBAC</span></span>
+        <span class="lx-feat"><svg class="ic" aria-hidden="true"><use href="#um-up"/></svg>تحليلات <span class="en">AI</span></span>
+      </div>
+
+      <!-- مسار حي مصغّر — ديكور وظيفي بيحكي فكرة المنتج في سطر -->
+      <div class="lx-trip lx-i" style="--d:.28s" aria-hidden="true">
+        <div class="lx-route">
+          <div class="lx-cap"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> مسار <b class="en">RT-NASR-UNI</b> — مدينة نصر ← الحرم <span class="lx-eta en">ETA 45′</span></div>
+          <div class="lx-line">
+            <span class="lx-fill"></span>
+            <i class="lx-pin on" style="left:1%;animation-delay:0s"></i>
+            <i class="lx-pin on" style="left:34%;animation-delay:3.4s"></i>
+            <i class="lx-pin on" style="left:67%;animation-delay:6.8s"></i>
+            <i class="lx-pin end on" style="left:99%;animation-delay:10.1s"></i>
+            <span class="lx-bus"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></span>
+          </div>
+          <div class="lx-stops"><span>مدينة نصر</span><span>الحي السابع</span><span>عين شمس</span><span>الجامعة</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lx-card lx-i" style="--d:.3s" aria-label="نموذج تسجيل الدخول">
+      <div class="lx-card-head">
+        <div class="lx-card-id">
+          <span class="lx-card-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#um-lock"/></svg></span>
+          <div class="lx-card-titles">
+            <h2 class="login-title">تسجيل الدخول</h2>
+            <span class="lx-kicker">حساب مؤسسي فقط — والصلاحيات بتتحكم بالـ <span class="en">RBAC</span></span>
+          </div>
+        </div>
+        <button class="lx-toggle" id="theme-toggle-login" title="تبديل الوضع الليلي"><svg class="ic" aria-hidden="true"><use href="#um-moon"/></svg></button>
+      </div>
+
+      <div class="role-cards lx-i" id="role-cards" style="--d:.36s">
+        <span class="lx-seg" aria-hidden="true"></span>
+        <button type="button" class="role-card active" data-code="ADMIN" data-email="a.mahmoud@unimove-ai.com"><svg class="ic" aria-hidden="true"><use href="#um-shield"/></svg><b>مدير التشغيل</b><span>صلاحيات كاملة</span></button>
+        <button type="button" class="role-card" data-code="PLANNER" data-email="planner@unimove-ai.com"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg><b>مخطط الرحلات</b><span>جدولة ونشر</span></button>
+        <button type="button" class="role-card" data-code="ANALYST" data-email="analyst@unimove-ai.com"><svg class="ic" aria-hidden="true"><use href="#um-up"/></svg><b>محلل AI</b><span>قراءة فقط</span></button>
+      </div>
+      <p class="role-note" id="role-note"></p>
+
+      <form id="login-form" autocomplete="off">
+        <div class="lx-panel">
+          <div class="field ok" id="f-email">
+            <label class="f-lbl" for="login-email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>البريد المؤسسي</label>
+            <div class="input-wrap">
+              <input class="input en" id="login-email" value="a.mahmoud@unimove-ai.com" autocomplete="username" dir="ltr">
+              <span class="suffix ok"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></span>
+            </div>
+            <span class="hint ok" id="email-hint"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> نطاق مؤسسي معتمد — <span class="en">@unimove-ai.com</span></span>
+          </div>
+          <div class="field" id="f-pass">
+            <label class="f-lbl" for="login-pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2.6"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>كلمة المرور</label>
+            <div class="input-wrap">
+              <input class="input en" id="login-pass" type="password" autocomplete="current-password" dir="ltr">
+              <button type="button" class="suffix" id="eye" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور"><svg class="ic" aria-hidden="true"><use href="#um-eye"/></svg></button>
+            </div>
+            <div class="row-between">
+              <label class="check-row"><input type="checkbox" checked> تذكرني على هذا الجهاز</label>
+              <button type="button" class="lx-forgot" onclick="App.forgot()">نسيت كلمة المرور؟</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="login-btn">دخول آمن ←</button>
+          <div class="lx-trust">
+            <span class="badge b-teal"><svg class="ic" aria-hidden="true"><use href="#um-lock"/></svg> <span class="en">JWT</span> + جلسة 30 دقيقة</span>
+            <span class="badge b-green">HTTPS إلزامي</span>
+            <span class="badge b-gray">تسجيل في <span class="en">Audit Log</span></span>
+          </div>
+        </div>
+      </form>
+
+      <p class="lx-status lx-i" style="--d:.46s"><span class="dot"></span>الأنظمة تعمل — <span class="en">API</span> متصل</p>
+    </section>
+  </div>
+
+  <!-- ═══ كروت عائمة (ديكور على الشاشات العريضة) ═══ -->
+  <div class="lx-float f1 lx-i" style="--d:.54s" aria-hidden="true">
+    <span class="fl-ic"><svg class="ic" aria-hidden="true"><use href="#um-puzzle"/></svg></span>
+    <div><b class="en">OR-Tools</b><span>تقسيم الأسطول — <b class="en">332.25 ج</b></span></div>
+  </div>
+  <div class="lx-float f2 lx-i" style="--d:.6s" aria-hidden="true">
+    <span class="fl-ic"><svg class="ic" aria-hidden="true"><use href="#um-up"/></svg></span>
+    <div><b>تنبؤ <span class="en">XGBoost</span></b><span><span class="en">MAE</span> <b class="en">4.2</b> دقيقة</span></div>
+  </div>
+  <div class="lx-float f3 lx-i" style="--d:.66s" aria-hidden="true">
+    <span class="fl-ic"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></span>
+    <div><b>الأسطول</b><span>20 حافلة • 18 نشطة</span></div>
+  </div>
+
+  <!-- ═══ شريط التيليمتري السفلي ═══ -->
+  <footer class="lx-hud">
+    <div class="live-strip lx-i" style="--d:.42s"><span class="lx-pulse" aria-hidden="true"></span>مباشرة الآن — الحافلة <span class="en">105#</span> عند <b>عباس العقاد</b> • وصول متوقع للحرم <span class="en">08:28 ص</span></div>
+
+    <div class="hero-stats lx-i" style="--d:.54s">
+      <div class="hero-stat"><b class="num" data-lx-count="14">14</b><span>رحلة مجدولة اليوم</span></div>
+      <div class="hero-stat"><b class="num" data-lx-count="96" data-lx-suffix="%">96%</b><span>الالتزام بالمواعيد</span></div>
+      <div class="hero-stat"><b class="num" data-lx-count="22">22</b><span>محطة فعّالة</span></div>
+      <div class="hero-stat"><b class="num" data-lx-count="1240" data-lx-group="1">1,240</b><span>طالبًا مسجّلًا</span></div>
+    </div>
+  </footer>
+  <div class="login-foot lx-i" style="--d:.62s">© 2026 يوني موف AI — مشروع تخرج • البيانات موحدة لأغراض العرض والتصميم</div>
+</main>
+
+<!-- ══════════════════════════════════════════════════════════════
+     هيكل التطبيق
+     ══════════════════════════════════════════════════════════════ -->
+<div id="app-view" class="app-shell" hidden>
+  <nav class="sidebar" aria-label="التنقل الرئيسي">
+    <div class="brand-row">
+      <div class="brand-logo"><svg class="ic ic-brand" aria-hidden="true"><use href="#um-bus"/></svg></div>
+      <div><div class="brand-name" style="color:#fff">UniMove AI</div><div class="brand-sub">لوحة تحكم شركة النقل المتحد</div></div>
+    </div>
+    <button class="nav-item active" data-nav="overview"><svg class="ic" aria-hidden="true"><use href="#um-grid"/></svg>نظرة عامة</button>
+    <button class="nav-item" data-nav="schedule"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg>الرحلات والحجوزات</button>
+    <button class="nav-item" data-nav="buses"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg>الحافلات والخطوط</button>
+    <button class="nav-item" data-nav="drivers"><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg>السائقون <span class="nav-badge blue">12</span></button>
+    <button class="nav-item" data-nav="students"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg>الطلبة <span class="nav-badge blue" id="nav-stu-count">1.2K</span></button>
+    <button class="nav-item" data-nav="courses"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg>جدول المواد</button>
+    <button class="nav-item" data-nav="attendance"><svg class="ic" aria-hidden="true"><use href="#um-check-square"/></svg>الحضور والغياب <span class="nav-badge teal">Live</span></button>
+    <button class="nav-item" data-nav="analytics"><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg>تحليلات AI <span class="nav-badge">3</span></button>
+    <button class="nav-item" data-nav="fleet"><svg class="ic" aria-hidden="true"><use href="#um-route"/></svg>تحسين الأسطول <span class="en">OR-Tools</span></button>
+    <button class="nav-item" data-nav="notifications"><svg class="ic" aria-hidden="true"><use href="#um-bell"/></svg>الإشعارات <span class="nav-badge" id="nav-notif-count">5</span></button>
+    <button class="nav-item" data-nav="messages"><svg class="ic" aria-hidden="true"><use href="#um-chat"/></svg>الرسائل <span class="nav-badge blue" id="nav-msg-count">5</span></button>
+    <button class="nav-item" data-nav="admins" id="nav-admins"><svg class="ic" aria-hidden="true"><use href="#um-shield"/></svg>الأدمن والصلاحيات <span class="nav-badge" id="nav-adm-count">4</span></button>
+    <div class="sidebar-user">
+      <div class="avatar teal">عم</div>
+      <div><b>م. أحمد محمود</b><span id="side-role">مدير التشغيل — شركة النقل المتحد</span></div>
+    </div>
+  </nav>
+
+  <main class="main-col">
+    <div id="print-head">
+      <div class="ph-brand"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> UniMove AI — شركة النقل المتحد</div>
+      <div class="ph-meta"><b id="ph-title">تقرير التشغيل اليومي</b><span id="ph-date" class="en"></span></div>
+      <div class="ph-line"></div>
+    </div>
+    <header class="topbar">
+      <span class="pt-ic" aria-hidden="true"><svg class="ic"><use href="#um-grid" id="page-ic"/></svg></span>
+      <h2 id="page-title">نظرة عامة على التشغيل</h2>
+      <span class="date" id="today-date">الأحد 18 أكتوبر 2026</span>
+      <div class="top-search"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg><input id="global-search" placeholder="ابحث برقم الرحلة، الخط، أو اللوحة…"></div>
+      <button class="icon-btn" id="theme-toggle" title="الوضع الليلي / النهاري"><svg class="ic" aria-hidden="true"><use href="#um-moon" id="theme-ic"/></svg></button>
+      <button class="icon-btn" onclick="App.go('notifications')" title="الإشعارات"><svg class="ic" aria-hidden="true"><use href="#um-bell"/></svg><span class="dot"></span></button>
+      <button class="icon-btn" onclick="DL.report()" title="تقرير PDF للشاشة الحالية"><svg class="ic" aria-hidden="true"><use href="#um-print"/></svg></button>
+      <span class="badge b-blue" id="role-chip" hidden></span>
+      <span class="badge b-green" id="sys-badge"><span class="dot"></span>الأنظمة تعمل</span>
+      <button class="icon-btn" onclick="App.logout()" title="تسجيل الخروج"><svg class="ic" aria-hidden="true"><use href="#um-power"/></svg></button>
+    </header>
+
+    <!-- ═══ شاشة 07 — نظرة عامة ═══ -->
+    <section class="screen active" id="screen-overview">
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-clipboard"/></svg></div><div class="val num">14</div><div class="lbl">رحلة مجدولة اليوم</div><div class="sub dim">4 رحلات جارية الآن</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-users"/></svg></div><div class="val num">1,284</div><div class="lbl">إجمالي الحجوزات</div><div class="sub up">▲ 12% عن الأسبوع الماضي</div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg></div><div class="val num">87%</div><div class="lbl">متوسط إشغال الحافلات</div><div class="sub"><span class="badge b-amber en">HIGH_OCCUPANCY</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></div><div class="val num">18<small>/20</small></div><div class="lbl">حافلة نشطة في الخدمة</div><div class="sub down">2 في الصيانة</div></div>
+      </div>
+
+      <div class="grid g-1-2 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>حالة الخدمات والـ <span class="en">Health Checks</span></h3><span class="badge b-teal"><span class="dot"></span>Live</span></div>
+          <div class="feed-item" id="health-live"><div class="pulse-dot gray"></div><div class="who"><b><span class="en">PHP API</span> + <span class="en">MariaDB</span> — اللوحة دي</b><span class="en" id="health-txt">لسه متاتصلش بالـ API…</span></div><span class="badge b-gray" id="health-badge">—</span></div>
+          <div class="feed-item"><div class="pulse-dot"></div><div class="who"><b><span class="en">ASP.NET Core API</span></b><span class="en">متوسط استجابة 48ms</span></div><span class="badge b-green">يعمل ✓</span></div>
+          <div class="feed-item"><div class="pulse-dot"></div><div class="who"><b><span class="en">FastAPI</span> — خدمة الذكاء الاصطناعي</b><span class="en">متوسط استجابة 180ms — Timeout 2.0s</span></div><span class="badge b-green">يعمل ✓</span></div>
+          <div class="feed-item"><div class="pulse-dot"></div><div class="who"><b>نموذج <span class="en">ML</span> للتنبؤ</b><span class="en">travel_time_v1.joblib • demand_v1.joblib</span></div><span class="badge b-blue">محمّل</span></div>
+          <div class="feed-item"><div class="pulse-dot"></div><div class="who"><b><span class="en">SQL Server</span></b><span class="en">آخر نسخة احتياطية 03:00 ص</span></div><span class="badge b-teal">متصل ✓</span></div>
+          <div class="feed-item"><div class="pulse-dot"></div><div class="who"><b><span class="en">WebSocket</span> — المقاعد الحية</b><span>اتصال لحظي لكل الحافلات</span></div><span class="badge b-green">يعمل ✓</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>الحجوزات — آخر 7 أيام</h3><span class="badge b-blue">تحديث تلقائي كل 10 دقايق</span></div>
+          <div class="bars" id="bookings-chart"></div>
+          <div style="display:flex;justify-content:space-between" class="dim"><span>إجمالي الأسبوع: <b class="num">1,284</b> حجز</span><span>الذروة: الخميس <b class="num">219</b></span></div>
+        </div>
+      </div>
+
+      <div class="grid g2 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>تنبيهات التشغيل الذكية</h3><span class="badge b-dark en">AI Alerts</span></div>
+          <div class="alert-row"><span class="pulse-dot red"></span><div class="txt"><b>خطر تجاوز السعة — رحلة <span class="en">#201</span></b><p>الطلب المتوقع 46 مقابل سعة 28 — التوقع: <span class="en">D̂=46</span> ساعة الذروة 07:30</p><span class="suggest">UPGRADE_TO_50_SEAT_BUS</span></div><button class="btn btn-sm btn-ghost" onclick="App.go('fleet')">معالجة ←</button></div>
+          <div class="alert-row"><span class="pulse-dot amber"></span><div class="txt"><b>تأخير متوقع — الحافلة <span class="en">105#</span></b><p>المتوقع 58 راكبًا بدلًا من 45 (+29%) بسبب ذروة <span class="en">07:00–09:00</span> • ETA حي <span class="en">08:28 (+13 د)</span></p></div><button class="btn btn-sm btn-ghost" onclick="App.go('schedule')">تفاصيل ←</button></div>
+          <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b>التحليلات الليلية اكتملت</b><p>تم تسجيل 24 <span class="en">TripObservation</span> وتحديث نماذج الطلب</p></div><button class="btn btn-sm btn-ghost" onclick="App.go('analytics')">عرض ←</button></div>
+          <button class="btn btn-primary btn-block mt-8" onclick="App.go('fleet')"><svg class="ic" aria-hidden="true"><use href="#um-zap"/></svg> تشغيل تحسين الأسطول <span class="en">OR-Tools</span></button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>الرحلات القادمة — توقع الطلب مقابل السعة</h3><button class="btn btn-sm btn-soft" onclick="App.go('analytics')">عرض الحل ←</button></div>
+          <div class="tbl-wrap"><table class="tbl" id="upcoming-tbl">
+            <thead><tr><th>الرحلة</th><th>الخط</th><th>الانطلاق</th><th>الطلب المتوقع <span class="en">D̂</span></th><th>السعة</th><th>الـ <span class="en">ETA</span> المتوقع</th><th>الحالة</th></tr></thead>
+            <tbody>
+              <tr><td class="strong en">#201</td><td>مدينة نصر — الجامعة</td><td class="en">07:30 ص</td><td class="strong" style="color:var(--ink-red)">46</td><td class="en">28</td><td class="en">08:28 ص</td><td><span class="badge b-red en">OVER_CAPACITY_RISK</span></td></tr>
+              <tr><td class="strong en">#202</td><td>المعادي — الجامعة</td><td class="en">07:30 ص</td><td class="strong">38</td><td class="en">44</td><td class="en">08:24 ص</td><td><span class="badge b-amber en">HIGH_OCCUPANCY</span></td></tr>
+              <tr><td class="strong en">#203</td><td>الدقي — الجامعة</td><td class="en">08:00 ص</td><td>19</td><td class="en">50</td><td class="en">08:41 ص</td><td><span class="badge b-blue en">UNDER_UTILIZED</span></td></tr>
+              <tr><td class="strong en">#204</td><td>مدينة نصر — الجامعة (مسائية)</td><td class="en">10:30 ص</td><td>24</td><td class="en">28</td><td class="en">11:22 ص</td><td><span class="badge b-green en">OPTIMAL_MATCH</span></td></tr>
+              <tr><td class="strong en">#205</td><td>التجمع — الجامعة</td><td class="en">07:00 ص</td><td class="strong" style="color:var(--ink-red)">52</td><td class="en">50</td><td class="en">08:05 ص</td><td><span class="badge b-amber en">AT_CAPACITY_LIMIT</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3><svg class="ic" aria-hidden="true"><use href="#um-map"/></svg> الخريطة الحية لمواقع الحافلات</h3><span class="badge b-teal"><span class="dot"></span>GPS كل 5 ثوانٍ</span><span class="dim">— 6 حافلات على الطرق الآن</span></div>
+        <div id="live-map" style="position:relative;height:210px;border-radius:12px;background:var(--inset);border:1px solid var(--border);overflow:hidden">
+          <svg width="100%" height="100%" viewBox="0 0 900 210" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <path d="M60,170 C220,160 260,90 430,80 S720,40 850,30" stroke="var(--primary)" stroke-width="3" fill="none" opacity=".5"/>
+            <path d="M40,60 C180,70 320,140 520,130 S780,150 870,120" stroke="var(--teal)" stroke-width="3" fill="none" opacity=".5"/>
+            <circle cx="60" cy="170" r="6" fill="var(--text-3)"/><text x="70" y="188" font-size="12" fill="var(--text-3)">الجراج</text>
+            <circle cx="430" cy="80" r="6" fill="var(--text-3)"/><text x="440" y="74" font-size="12" fill="var(--text-3)">عباس العقاد</text>
+            <circle cx="850" cy="30" r="7" fill="var(--amber)"/><text x="770" y="22" font-size="12" fill="var(--text-2)">الحرم الجامعي</text>
+          </svg>
+          <div class="map-bus" style="top:36%;left:44%"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg><span>105# • عباس العقاد</span></div>
+          <div class="map-bus" style="top:66%;left:22%"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg><span>201# • حي الثامن</span></div>
+          <div class="map-bus" style="top:58%;left:70%"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg><span>318# • في الطريق</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 12 — الجدول اليومي والمحطات (النشر) ═══ -->
+    <section class="screen" id="screen-schedule">
+      <div class="split-head">
+        <h3>الجدول اليومي والمحطات</h3>
+        <span class="badge b-green" id="pub-banner"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> تم نشر مواعيد اليوم <span class="en">06:00</span></span>
+      </div>
+
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg></div><div class="val num">14</div><div class="lbl">رحلة مجدولة اليوم</div><div class="sub dim">6 خطوط</div></div>
+        <div class="card kpi"><div class="ic-box ic-green"><svg class="ic" aria-hidden="true"><use href="#um-clock"/></svg></div><div class="val num">96%</div><div class="lbl">الالتزام بالمواعيد هذا الأسبوع <span class="en">(+1%)</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg></div><div class="val num">3</div><div class="lbl">تنبيهات تأخير متوقعة</div><div class="sub dim">ذروة <span class="en">07:15</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg></div><div class="val num">412</div><div class="lbl">راكبٍ لهم موعد استلام</div><div class="sub dim">22 محطة</div></div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>رحلة <span class="en">105#</span> — محطات الجولة: المخطط مقابل الوصول المباشر</h3><span class="badge b-teal"><span class="dot"></span>الحافلة الآن عند: عباس العقاد</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="stops-tbl">
+            <thead><tr><th>المحطة</th><th>الموعد المخطط <span class="en">(Schedule)</span></th><th>الوصول المتوقع <span class="en">(Live)</span></th><th>الحالة</th></tr></thead>
+            <tbody>
+              <tr><td>١. الحي الثامن</td><td class="en">06:50</td><td class="en">06:52</td><td><span class="badge b-green">تم المرور ✓</span></td></tr>
+              <tr><td>٢. ذكرى عبد</td><td class="en">06:57</td><td class="en">06:59</td><td><span class="badge b-green">تم المرور ✓</span></td></tr>
+              <tr><td>٣. الحي السابع</td><td class="en">07:05</td><td class="en" style="color:var(--ink-amber);font-weight:800">07:08 <b>+3 د</b></td><td><span class="badge b-green">تم المرور ✓</span></td></tr>
+              <tr class="row-here"><td>٤. عباس العقاد <span class="badge b-teal">الحافلة هنا الآن</span></td><td class="en">07:14</td><td class="en strong">07:22</td><td><span class="badge b-teal">الصعود جاري</span></td></tr>
+              <tr><td>٥. مصطفى النحاس (سيتي ستارز)</td><td class="en">07:24</td><td class="en">07:29</td><td><span class="badge b-gray">بانتظار</span></td></tr>
+              <tr><td>٦. آخر محطة — انطلاق نهائي</td><td class="en">07:30</td><td class="en">07:35</td><td><span class="badge b-gray">بانتظار</span></td></tr>
+              <tr><td>٧. الحرم الجامعي — وصول</td><td class="en">08:15</td><td class="en" style="color:var(--ink-amber);font-weight:800">08:28 <b>ETA ذكي +13 د</b></td><td><span class="badge b-blue">توقع ML</span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="dim mt-8">فرق +5 د أو أكثر بين المخطط والفعلي = خلية كهرمانية (R13). بعد انطلاق الرحلة الجدول <span class="en">Read-only</span> — أي تعديل بيتسجل في سجل التدقيق (R14).</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>مواعيد اليوم المنشورة</h3><span class="badge b-blue">النشر إلزامي قبل 06:00 — R11</span></div>
+          <div class="feed-item"><div class="who"><b class="en">105# — مدينة نصر → الجامعة</b><span class="en">06:50</span> • انطلاق <span class="en">07:30</span></div><span class="badge b-teal">الجولة جارية</span></div>
+          <div class="feed-item"><div class="who"><b class="en">201# — التجمع → الجامعة</b><span class="en">07:00</span> • انطلاق <span class="en">07:30</span></div><span class="badge b-green">انطلقت 07:02</span></div>
+          <div class="feed-item"><div class="who"><b class="en">204# — المعادي → الجامعة</b><span class="en">07:15</span> • انطلاق <span class="en">07:30</span></div><span class="badge b-green">انطلقت 07:16</span></div>
+          <div class="feed-item"><div class="who"><b class="en">318# — الدقي → الجامعة</b><span class="en">07:45</span></div><span class="badge b-gray">في الجراج</span></div>
+          <div class="feed-item"><div class="who"><b class="en">415# — مدينة نصر → الجامعة (2)</b><span class="en">07:55</span></div><span class="badge b-gray">في الجراج</span></div>
+          <div class="seg mt-8" id="days-strip" style="width:100%;justify-content:space-between">
+            <button class="active" data-day="1" onclick="App.seg(this)">السبت</button><button class="active" data-day="2" onclick="App.seg(this)">الأحد</button><button class="active" data-day="3" onclick="App.seg(this)">الاثنين</button><button class="active" data-day="4" onclick="App.seg(this)">الثلاثاء</button><button class="active" data-day="5" onclick="App.seg(this)">الأربعاء</button><button class="active" data-day="6" onclick="App.seg(this)">الخميس</button><button title="لا رحلات الجمعة" data-day="7" onclick="App.seg(this)">الجمعة</button>
+          </div>
+          <p class="dim mt-8"><span class="day-count">6 أيام مفعّلة — الجمعة لا رحلات (R14)</span> <span id="day-affected">القفل أو الفتح بعت تنبيه للحجوزات المتأثرة.</span></p>
+          <button class="btn btn-navy btn-block mt-8" onclick="App.openModal('modal-publish')"><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> نشر مواعيد الغد للطلبة</button>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>موعد استلام كل طالب عند محطته — رحلة <span class="en">105#</span> • 22 راكبًا</h3><span class="badge b-teal">18 / 22 صعدوا</span></div>
+        <div class="tbl-wrap"><table class="tbl" id="pickup-tbl">
+          <thead><tr><th>الطالب</th><th>المقعد</th><th>محطة الصعود</th><th>موعد الاستلام المخطط</th><th>المتوقع <span class="en">(Live)</span></th><th>صعد فعليًا</th><th>ملاحظة</th></tr></thead>
+          <tbody>
+            <tr><td>مريم السيد</td><td class="en strong">A1</td><td>الحي الثامن</td><td class="en">06:50</td><td class="en">06:52</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:02</span></td><td class="dim">في الموعد</td></tr>
+            <tr><td>يوسف إبراهيم</td><td class="en strong">A4</td><td>الحي الثامن</td><td class="en">06:50</td><td class="en">06:52</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:04</span></td><td class="dim">في الموعد</td></tr>
+            <tr><td>أحمد خالد</td><td class="en strong">A2</td><td>الحي الثامن</td><td class="en">06:50</td><td class="en">06:52</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:05</span></td><td class="dim">في الموعد</td></tr>
+            <tr><td>كريم حسن</td><td class="en strong">B1</td><td>ذكرى عبد</td><td class="en">06:57</td><td class="en">06:59</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:08</span></td><td class="dim">في الموعد</td></tr>
+            <tr><td>عبد الله مراد</td><td class="en strong">B3</td><td>ذكرى عبد</td><td class="en">06:57</td><td class="en">06:59</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:09</span></td><td class="dim">في الموعد</td></tr>
+            <tr><td>حبيبة ناصر</td><td class="en strong">B4</td><td>الحي السابع</td><td class="en">07:05</td><td class="en">07:08</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:10</span></td><td class="dim">في الموعد</td></tr>
+            <tr class="row-late"><td>عمر علي حسن</td><td class="en strong">A3</td><td>الحي السابع</td><td class="en">07:05</td><td class="en">07:08</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:11</span></td><td>الحافلة متأخرة 3 د</td></tr>
+            <tr class="row-late"><td>سلمى الشاذلي</td><td class="en strong">C3</td><td>الحي السابع</td><td class="en">07:05</td><td class="en">07:08</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:12</span></td><td>الحافلة متأخرة 3 د</td></tr>
+            <tr class="row-late"><td>طارق محمود</td><td class="en strong">C7</td><td>الحي السابع</td><td class="en">07:05</td><td class="en">07:08</td><td><span class="badge b-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> 07:13</span></td><td>الحافلة متأخرة 3 د</td></tr>
+            <tr class="row-danger"><td>منى سيد — الحي الثامن</td><td class="en strong">B318J</td><td>الحي الثامن</td><td class="en">06:50</td><td class="en">—</td><td><span class="badge b-red"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg> لم تصعد</span></td><td>طلب «الباص فاتني» 07:16 ← وجّهها الكابتن لـ <span class="en">318#</span> (07:45) ✓</td></tr>
+            <tr class="row-danger"><td>زياد مصطفى</td><td class="en strong">C5</td><td>مصطفى النحاس</td><td class="en">07:24</td><td class="en">—</td><td><span class="badge b-amber">منتظر رد السائق</span></td><td>تصعيد للأدمن بعد 10 د — مقعده لقائمة الانتظار (R15/R3/R5)</td></tr>
+          </tbody>
+        </table></div>
+        <div class="otp-note mt-8" style="border-color:var(--amber)"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg><span class="en">4</span> لم يصعدوا — مقاعدهم لقائمة الانتظار عند <span class="en">07:35</span> • آخر تحديث <span class="en">07:22 — 07:29</span></div>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة الجدول الأسبوعي للمواد حسب الكلية والفرقة والفصل والسنة ═══ -->
+    <section class="screen" id="screen-courses">
+      <div class="split-head">
+        <h3>جدول المواد الدراسية</h3>
+        <div class="actions">
+          <span class="badge b-blue"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg> جدول الجامعة</span>
+          <button class="btn btn-primary" type="button" onclick="API.openCourseEntry()"><svg class="ic" aria-hidden="true"><use href="#um-plus"/></svg> إضافة محاضرة</button>
+        </div>
+      </div>
+
+      <div class="card course-filter-card">
+        <div class="card-head"><h3>اختيار الجدول</h3><span class="dim">حدد الكلية والفرقة والفصل والسنة الجامعية</span></div>
+        <div class="course-filters" id="course-filters">
+          <div class="field">
+            <label for="course-faculty">الكلية</label>
+            <select class="select" id="course-faculty">
+              <option value="الهندسة">الهندسة</option>
+              <option value="الحاسبات والمعلومات">الحاسبات والمعلومات</option>
+              <option value="الذكاء الاصطناعي">الذكاء الاصطناعي</option>
+              <option value="الطب">الطب</option>
+              <option value="طب الأسنان">طب الأسنان</option>
+              <option value="الصيدلة">الصيدلة</option>
+              <option value="العلاج الطبيعي">العلاج الطبيعي</option>
+              <option value="التمريض">التمريض</option>
+              <option value="التجارة">التجارة</option>
+              <option value="إدارة الأعمال">إدارة الأعمال</option>
+              <option value="الحقوق">الحقوق</option>
+              <option value="الآداب">الآداب</option>
+              <option value="العلوم">العلوم</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="course-level">الفرقة الدراسية</label>
+            <select class="select" id="course-level">
+              <option value="الفرقة الأولى">الفرقة الأولى</option>
+              <option value="الفرقة الثانية">الفرقة الثانية</option>
+              <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+              <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+              <option value="الفرقة الخامسة">الفرقة الخامسة</option>
+              <option value="الفرقة السادسة">الفرقة السادسة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="course-semester">الفصل الدراسي</label>
+            <select class="select" id="course-semester">
+              <option value="الفصل الأول">الفصل الأول</option>
+              <option value="الفصل الثاني">الفصل الثاني</option>
+              <option value="الفصل الصيفي">الفصل الصيفي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="course-year">السنة الجامعية</label>
+            <select class="select" id="course-year">
+              <option value="2026-2027">2026-2027</option>
+              <option value="2025-2026">2025-2026</option>
+              <option value="2027-2028">2027-2028</option>
+            </select>
+          </div>
+        </div>
+        <div class="course-filter-actions">
+          <span class="dim" id="course-schedule-status" role="status" aria-live="polite">سجّل الدخول لعرض جدول المواد.</span>
+          <button class="btn btn-primary" id="course-refresh" type="button"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg> عرض الجدول</button>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head">
+          <h3>الجدول الأسبوعي</h3>
+          <span class="badge b-teal" id="course-schedule-count">0 محاضرة</span>
+        </div>
+        <div class="course-schedule-note" id="course-schedule-note">بيانات العرض التجريبية مخصصة لتجربة الصفحة، وليست جدولًا رسميًا للجامعة.</div>
+        <div class="course-calendar-scroll" id="course-calendar-scroll" tabindex="0" aria-label="الجدول الأسبوعي؛ مرر أفقيًا لعرض الساعات">
+          <div class="course-calendar" id="course-calendar">
+            <div class="course-calendar-header" id="course-calendar-header"></div>
+            <div class="course-calendar-days" id="course-calendar-days">
+              <div class="course-calendar-empty">سجّل الدخول ثم اختر الفلاتر لعرض الجدول الأسبوعي.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-course-add">
+      <div class="split-head">
+        <div>
+          <h3>إضافة محاضرات للمادة</h3>
+          <span class="dim">أضف سطرًا مستقلًا لكل يوم وميعاد وقاعة ومكان</span>
+        </div>
+        <button class="btn btn-ghost" type="button" onclick="App.go('courses')"><svg class="ic" aria-hidden="true"><use href="#um-right"/></svg> العودة للجدول</button>
+      </div>
+      <div class="card course-entry-card course-add-card">
+        <div class="card-head">
+          <h3>بيانات المادة والمواعيد</h3>
+          <span class="badge b-blue" id="course-entry-scope">الهندسة • الفرقة الأولى • الفصل الأول • 2026-2027</span>
+        </div>
+        <p class="dim course-entry-hint">أضف أكثر من موعد للمادة نفسها؛ كل موعد له يوم ووقت وقاعة ومكان مستقل.</p>
+        <form class="course-entry-fields" id="course-entry-form">
+          <div class="field">
+            <label for="course-entry-faculty">الكلية *</label>
+            <select class="select" id="course-entry-faculty" required></select>
+          </div>
+          <div class="field">
+            <label for="course-entry-level">الفرقة الدراسية *</label>
+            <select class="select" id="course-entry-level" required></select>
+          </div>
+          <div class="field">
+            <label for="course-entry-semester">الفصل الدراسي *</label>
+            <select class="select" id="course-entry-semester" required></select>
+          </div>
+          <div class="field">
+            <label for="course-entry-year">السنة الجامعية *</label>
+            <select class="select" id="course-entry-year" required></select>
+          </div>
+          <div class="field course-entry-name">
+            <label for="course-entry-name">اسم المادة *</label>
+            <input class="input" id="course-entry-name" maxlength="160" placeholder="مثال: قواعد البيانات" required>
+          </div>
+          <div class="field">
+            <label for="course-entry-code">كود المادة</label>
+            <input class="input en" id="course-entry-code" maxlength="48" placeholder="اختياري" dir="ltr">
+          </div>
+          <div class="field">
+            <label for="course-entry-instructor">المحاضر</label>
+            <input class="input" id="course-entry-instructor" maxlength="160" placeholder="اختياري">
+          </div>
+          <div class="course-sessions-group">
+            <div class="course-sessions-head">
+              <strong>مواعيد المحاضرات *</strong>
+              <button class="btn btn-ghost btn-sm" type="button" id="course-entry-add-session"><svg class="ic" aria-hidden="true"><use href="#um-plus"/></svg> إضافة موعد</button>
+            </div>
+            <div class="course-session-list" id="course-entry-sessions"></div>
+            <template id="course-entry-session-template">
+              <div class="course-session-row">
+                <div class="course-session-head">
+                  <strong class="course-session-title"></strong>
+                  <button class="btn btn-ghost btn-sm course-session-remove" type="button"><svg class="ic" aria-hidden="true"><use href="#um-trash"/></svg> حذف الموعد</button>
+                </div>
+                <div class="course-session-fields">
+                  <div class="field">
+                    <label>اليوم *</label>
+                    <select class="select course-session-day" required>
+                      <option value="" selected disabled>اختر اليوم</option>
+                      <option value="الأحد">الأحد</option>
+                      <option value="الاثنين">الاثنين</option>
+                      <option value="الثلاثاء">الثلاثاء</option>
+                      <option value="الأربعاء">الأربعاء</option>
+                      <option value="الخميس">الخميس</option>
+                      <option value="الجمعة">الجمعة</option>
+                      <option value="السبت">السبت</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>من الساعة *</label>
+                    <input class="input en course-session-start" type="time" required>
+                  </div>
+                  <div class="field">
+                    <label>إلى الساعة *</label>
+                    <input class="input en course-session-end" type="time" required>
+                  </div>
+                  <div class="field">
+                    <label>القاعة *</label>
+                    <input class="input course-session-room" maxlength="100" placeholder="مثال: معمل 3" required>
+                  </div>
+                  <div class="field">
+                    <label>المبنى / المكان *</label>
+                    <input class="input course-session-location" maxlength="160" placeholder="مثال: مبنى الهندسة - الدور الثاني" required>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </form>
+        <div class="course-entry-actions">
+          <span class="dim">كل موعد سيُحفظ كسجل مستقل للمادة نفسها.</span>
+          <div class="course-entry-buttons">
+            <button class="btn btn-ghost" type="button" onclick="API.cancelCourseEntry()">إلغاء</button>
+            <button class="btn btn-primary" type="submit" form="course-entry-form"><svg class="ic" aria-hidden="true"><use href="#um-plus"/></svg> حفظ المحاضرة</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 11 — الحضور والغياب ═══ -->
+    <section class="screen" id="screen-attendance">
+      <div class="split-head">
+        <h3>الحضور والغياب</h3>
+        <span class="badge b-teal"><span class="dot"></span>بث مباشر من الحافلات</span>
+        <div class="actions">
+          <div class="seg"><button class="active" onclick="App.seg(this)">اليوم</button><button onclick="App.seg(this)">الأسبوع</button><button onclick="App.seg(this)">الشهر</button></div>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-green"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></div><div class="val num">87%</div><div class="lbl">نسبة الحضور اليوم</div><div class="sub up">+2% عن أمس</div></div>
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg></div><div class="val num">412</div><div class="lbl">إجمالي ركاب اليوم</div><div class="sub dim">14 رحلة صباحية ومسائية</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></div><div class="val num">12<small>/14</small></div><div class="lbl">رحلات اكتمل صعودها</div><div class="sub dim">رحلتان في مرحلة الصعود الآن</div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-hourglass"/></svg></div><div class="val num">23</div><div class="lbl">حالة «لم يصعد» بدون إلغاء</div><div class="sub down">سيتحول غائبًا تلقائيًا <span class="en">07:40</span> (R3)</div></div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>نشاط مسح التذاكر — صباح اليوم (عدد عمليات المسح)</h3><span class="badge b-blue">جميع الخطوط</span></div>
+          <div class="bars" id="scan-chart"></div>
+          <div class="stat-strip mt-8 dim"><span class="badge b-blue">■ ضمن وقت الصعود</span><span class="badge b-amber">■ ذروة ما قبل الانطلاق</span><span class="badge b-gray">■ بعد الإغلاق (سماح)</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>بث مباشر — آخر عمليات المسح</h3><span class="badge b-teal"><span class="dot"></span>Live</span></div>
+          <div id="scan-feed">
+            <div class="feed-item"><div class="avatar blue">س</div><div class="who"><b>سارة عبد الرحمن</b><span class="en">رحلة 105# • مقعد A5 • قبل 8 ثوانٍ</span></div><span class="badge b-green">صعد ✓</span></div>
+            <div class="feed-item"><div class="avatar teal">س</div><div class="who"><b>سلمى حامد</b><span class="en">رحلة 105# • مقعد C2 • قبل 12 ثانية</span></div><span class="badge b-green">صعد ✓</span></div>
+            <div class="feed-item"><div class="avatar amber">ي</div><div class="who"><b>يحيى عبد العزيز</b><span class="en">رحلة 201# • مقعد C4 • قبل دقيقة</span></div><span class="badge b-green">صعد ✓</span></div>
+            <div class="feed-item"><div class="avatar purple">م</div><div class="who"><b>محمود سيد عبد الله</b><span class="en">رحلة 15# • مقعد D12 • قبل دقيقتين</span></div><span class="badge b-amber">بطاقة منتهية</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>رحلات اليوم — كشف الصعود</h3><span class="badge b-blue">يُحدَّث لحظيًا</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="att-tbl">
+            <thead><tr><th>الرحلة</th><th>الخط</th><th>الحافلة</th><th>محجوز</th><th>صعد</th><th>لم يصعد</th><th>نسبة الحضور</th><th>الحالة</th></tr></thead>
+            <tbody>
+              <tr><td class="strong en">105#</td><td>مدينة نصر — الجامعة</td><td class="en">105#</td><td class="num">22</td><td class="num" style="color:var(--ink-teal);font-weight:800">18</td><td class="num" style="color:var(--ink-amber);font-weight:800">4</td><td class="num">82%</td><td><span class="badge b-teal"><span class="dot"></span>تصعد الآن</span></td></tr>
+              <tr><td class="strong en">201#</td><td>التجمع — الجامعة</td><td class="en">415#</td><td class="num">24</td><td class="num" style="color:var(--ink-teal);font-weight:800">21</td><td class="num">3</td><td class="num">88%</td><td><span class="badge b-amber">انطلقت متأخرة 07:38</span></td></tr>
+              <tr><td class="strong en">202#</td><td>المعادي — الجامعة</td><td class="en">318#</td><td class="num">40</td><td class="num" style="color:var(--ink-teal);font-weight:800">38</td><td class="num">2</td><td class="num">95%</td><td><span class="badge b-green">انطلقت 07:45</span></td></tr>
+              <tr><td class="strong en">204#</td><td>مدينة نصر — الجامعة</td><td class="en">204#</td><td class="num">45</td><td class="num" style="color:var(--ink-teal);font-weight:800">42</td><td class="num">3</td><td class="num">94%</td><td><span class="badge b-green">انطلقت 07:30</span></td></tr>
+              <tr><td class="strong en">318#</td><td>الدقي — الجامعة</td><td class="en">122#</td><td class="num">25</td><td class="num" style="color:var(--ink-teal);font-weight:800">22</td><td class="num">3</td><td class="num">88%</td><td><span class="badge b-green">انطلقت 07:45</span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="dim mt-8">ضغطة على أي صف تفتح كشف الركاب الكامل • بحث طالب من التوب بار بالاسم أو رقم الحجز أو المقعد → ملف حضور الطالب (R8).</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>غياب متكرر — يحتاج متابعة</h3><span class="badge b-red">هذا الأسبوع</span></div>
+          <div class="feed-item"><div class="avatar purple">ر</div><div class="who"><b>رنا حلمي</b><span>غياب 3 مرات • آخر مقعد C5 — رحلة <span class="en">105#</span></span></div><span class="badge b-red">3 مرات</span></div>
+          <div class="feed-item"><div class="avatar amber">م</div><div class="who"><b>ميار أشرف</b><span>غياب 3 مرات • مقعد D7 — رحلة <span class="en">201#</span></span></div><span class="badge b-red">3 مرات</span></div>
+          <div class="feed-item"><div class="avatar blue">ع</div><div class="who"><b>عمر فوزي</b><span>غياب مرتين • مقعد B2 — رحلة <span class="en">204#</span></span></div><span class="badge b-amber">مرتان</span></div>
+          <div class="otp-note mt-8" style="border-color:var(--amber)"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg> الغياب المتكرر بيتحول بروتوكولياً لتنبيه للأدمن ورسالة متابعة للطالب — ولو استمر بيتواصل مع الجامعة. <b>3 غيابات/أسبوع = تنبيه • 5 = إيميل للجامعة (R7)</b></div>
+          <button class="btn btn-teal btn-block mt-8" onclick="App.msgToAbsent()"><svg class="ic" aria-hidden="true"><use href="#um-mail"/></svg> تواصل مع الطلبة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 08 — إدارة الحافلات والخطوط ═══ -->
+    <section class="screen" id="screen-buses">
+      <div class="split-head">
+        <h3>إدارة الحافلات والخطوط</h3>
+        <span class="dim">الأحد 18 أكتوبر 2026</span>
+      </div>
+      <div class="grid g2" style="max-width:760px;margin-inline:auto">
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-route"/></svg></div><div class="val num">8</div><div class="lbl">إجمالي الخطوط</div><div class="sub up">3 مكتملة التعريف بالمحطات</div></div>
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></div><div class="val num">20</div><div class="lbl">إجمالي الحافلات</div><div class="sub up">18 نشطة في الخدمة</div></div>
+      </div>
+      <div class="stat-strip mt-16" style="justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="App.openModal('modal-bus')">+ إضافة حافلة</button>
+        <button class="btn btn-primary" onclick="App.openModal('modal-route')">+ إضافة خط جديد</button>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>أسطول الحافلات</h3><span class="badge b-blue">FR-06 — CRUD كاملة</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="fleet-tbl">
+            <thead><tr><th>رقم اللوحة</th><th>السعة</th><th>التكلفة/كم</th><th>الحالة</th><th>آخر صيانة</th><th>إجراءات</th></tr></thead>
+            <tbody>
+             <tr><td class="strong en">105#</td><td>28 مقعدًا</td><td class="en">12.5 ج/كم</td><td><span class="badge b-green"><span class="dot"></span>نشطة</span></td><td class="en">12 أكتوبر</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong en">204#</td><td>28 مقعدًا</td><td class="en">8 ج/كم</td><td><span class="badge b-green"><span class="dot"></span>نشطة</span></td><td class="en">5 أكتوبر</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong en">318#</td><td>44 مقعدًا</td><td class="en">10 ج/كم</td><td><span class="badge b-green"><span class="dot"></span>نشطة</span></td><td class="en">28 سبتمبر</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong en">122#</td><td>28 مقعدًا</td><td class="en">8 ج/كم</td><td><span class="badge b-amber"><span class="dot"></span>صيانة</span></td><td class="en">اليوم</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink gray">متوقفة</button></span></td></tr>
+              <tr><td class="strong en">415#</td><td>50 مقعدًا</td><td class="en">12.5 ج/كم</td><td><span class="badge b-green"><span class="dot"></span>نشطة</span></td><td class="en">20 سبتمبر</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong en">530#</td><td>28 مقعدًا</td><td class="en">8 ج/كم</td><td><span class="badge b-gray"><span class="dot"></span>غير نشطة</span></td><td class="en">—</td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">تفعيل</button></span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="dim mt-8">«تعطيل حافلة» بخطوتين: كل رحلاتها المجدولة تتحول للتعيين اليدوي + إشعار للحجزين. السعة لازم تطابق شبكة المقاعد المرسومة في شاشة الحجز.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>الخطوط المعروفة</h3><span class="badge b-blue">4 من 8 مكتملة</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="routes-tbl">
+            <thead><tr><th>الكود</th><th>الاسم</th><th>المسافة</th><th>الزمن</th><th>السعر</th><th>المحطات</th></tr></thead>
+            <tbody>
+              <tr><td class="strong en">RT-NASR-UNI</td><td>مدينة نصر — الجامعة</td><td class="en num">24.5 كم</td><td class="en">45 د</td><td class="en">35 ج</td><td class="num">6 محطات</td></tr>
+              <tr><td class="strong en">RT-MAAD-UNI</td><td>المعادي — الجامعة</td><td class="en num">31 كم</td><td class="en">55 د</td><td class="en">42 ج</td><td class="num">8 محطات</td></tr>
+              <tr><td class="strong en">RT-DOKKI-UNI</td><td>الدقي — الجامعة</td><td class="en num">19.2 كم</td><td class="en">35 د</td><td class="en">30 ج</td><td class="num">5 محطات</td></tr>
+              <tr><td class="strong en">RT-TG-UNI</td><td>التجمع — الجامعة</td><td class="en num">38 كم</td><td class="en">65 د</td><td class="en">55 ج</td><td class="num">7 محطات</td></tr>
+            </tbody>
+          </table></div>
+          <p class="dim mt-8">الخطوط الـ 4 المتبقية قيد التدقيق: رسم المسار الميداني، اكتمال تعريف المحطات بفتح الخط، تباعًا بالحجوزات والتصميم — <span class="en">OR-Tools</span> مشمول.</p>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>محطات خط مدينة نصر — الترتيب</h3><span class="badge b-dark en">RT-NASR-UNI</span>
+          <div class="actions"><button class="btn btn-sm btn-ghost" onclick="App.openModal('modal-stop')">+ إضافة محطة</button><button class="btn btn-sm btn-teal" id="save-order" onclick="App.saveStopOrder()">حفظ الترتيب</button></div>
+        </div>
+        <div class="stop-line" id="stops-line">
+          <div class="stop-card here"><span class="n">١</span> <span class="nm">مدينة نصر</span> <span class="t">0+ د</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div><span class="stop-arrow">←</span>
+          <div class="stop-card"><span class="n">٢</span> <span class="nm">الحي السابع</span> <span class="t">د 7+</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div><span class="stop-arrow">←</span>
+          <div class="stop-card"><span class="n">٣</span> <span class="nm">عين شمس</span> <span class="t">د 15+</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div><span class="stop-arrow">←</span>
+          <div class="stop-card"><span class="n">٤</span> <span class="nm">مصطفى النحاس</span> <span class="t">د 24+</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div><span class="stop-arrow">←</span>
+          <div class="stop-card"><span class="n">٥</span> <span class="nm">الأزهر الشريف</span> <span class="t">د 33+</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div><span class="stop-arrow">←</span>
+          <div class="stop-card"><span class="n">٦</span> <span class="nm">الجامعة</span> <span class="t">د 45+</span><span class="mv"><button onclick="App.moveStop(this,-1)" title="تقديم المحطة">▲</button><button onclick="App.moveStop(this,1)" title="تأخير المحطة">▼</button></span></div>
+          <span class="stop-arrow">•</span>
+          <div class="stop-card stop-add" onclick="App.openModal('modal-stop')">+ إضافة محطة</div>
+        </div>
+        <p class="dim mt-8">أسهم <span class="en">↑/↓</span> بتحرّك المحطة في ترتيب الخط — «حفظ الترتيب» بيعمل <span class="en">UPDATE</span> فعلي على <span class="en">stops.ord</span> و<span class="en">offset_min</span> وبيعيد حساب أوقات الوصول (<span class="en">RouteStops.OffsetMinutesFromStart</span> — R13).</p>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 13أ — إدارة السائقين ═══ -->
+    <section class="screen" id="screen-drivers">
+      <div class="split-head">
+        <h3>إدارة السائقين</h3>
+        <span class="badge b-teal"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> RBAC: الإنشاء والتعطيل للأدمن بس</span>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="App.go('students')"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg> شاشة الطلبة</button>
+          <button class="btn btn-primary" onclick="App.openModal('modal-driver')">+ إضافة سائق</button>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg></div><div class="val num">12</div><div class="lbl">سائق — 10 نشطون • 2 معطلون</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg></div><div class="val num">5</div><div class="lbl">سائق عليه حافلة مُعيّنة</div><div class="sub dim">من <span class="en">buses.driver_id</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-file"/></svg></div><div class="val num">1</div><div class="lbl">رخصة بتنتهي خلال 60 يوم</div><div class="sub dim">المعطل ما يتعيينش في OR-Tools</div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-hourglass"/></svg></div><div class="val num">0</div><div class="lbl">دعوة تفعيل في الانتظار</div><div class="sub dim">التفعيل SMS + تغيير كلمة المرور</div></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>السائقون (12)</h3><span class="badge b-blue en">users.role = DRIVER</span><button class="btn btn-sm btn-primary" onclick="App.openModal('modal-driver')" style="margin-inline-start:auto">+ إضافة سائق</button></div>
+          <div class="tbl-wrap"><table class="tbl" id="drivers-tbl">
+            <thead><tr><th>السائق</th><th>الحافلة</th><th>حالة اليوم</th><th>إجراءات</th></tr></thead>
+            <tbody>
+              <tr><td class="strong">الكابتن محمود السيد</td><td class="en">105#</td><td><span class="badge b-teal"><span class="dot"></span>منطلقة — عباس العقاد</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">خالد علي</td><td class="en">204#</td><td><span class="badge b-green">انطلقت 07:16</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">سعيد سالم</td><td class="en">318#</td><td><span class="badge b-gray">في الجراج 07:45</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">الكابتن فؤاد</td><td class="en">531#</td><td><span class="badge b-gray">في الجراج</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr class="row-danger"><td class="strong">محمد جابر</td><td class="dim">—</td><td><span class="badge b-red">معطل — رخصة منتهية</span></td><td><span class="link-cell"><button class="tlink teal">تفعيل</button><button class="tlink gray">سجل</button></span></td></tr>
+              <tr><td class="strong">أشرف ربيع</td><td class="en">415#</td><td><span class="badge b-gray">في الجراج</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">حسن مبارك</td><td class="dim">—</td><td><span class="badge b-red">معطل — رخصة منتهية</span></td><td><span class="link-cell"><button class="tlink teal">تفعيل</button><button class="tlink gray">سجل</button></span></td></tr>
+              <tr><td class="strong">صابر عبد الظاهر</td><td class="dim">—</td><td><span class="badge b-green">نشط ✓ — متاح للتعيين</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">عاصم الشناوي</td><td class="dim">—</td><td><span class="badge b-green">نشط ✓ — متاح للتعيين</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">مجدى بحر</td><td class="dim">—</td><td><span class="badge b-green">نشط ✓ — متاح للتعيين</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">وليد سمك</td><td class="dim">—</td><td><span class="badge b-green">نشط ✓ — متاح للتعيين</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+              <tr><td class="strong">نصر الدين كامل</td><td class="dim">—</td><td><span class="badge b-green">نشط ✓ — متاح للتعيين</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink red" onclick="App.openModal('modal-disable')">تعطيل</button></span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="dim mt-8">التفعيل بكلمة مرور مؤقتة عبر SMS • أول دخول يفرض تغييرها (R16) • المعطل ما يتعيينش في OR-Tools ورحلاته تتحول يدوي.</p>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 13ب — إدارة الطلبة (القائمة الكاملة: بحث + فلترة + ترقيم) ═══ -->
+    <section class="screen" id="screen-students">
+      <div class="split-head">
+        <h3>إدارة الطلبة</h3>
+        <span class="badge b-teal"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> RBAC: الإنشاء والحذف للأدمن بس</span>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="App.go('drivers')"><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg> شاشة السائقين</button>
+          <button class="btn btn-ghost" onclick="App.openModal('modal-import-students')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> استيراد شيت إكسل</button>
+          <button class="btn btn-teal" onclick="App.openModal('modal-student')">+ إضافة طالب</button>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg></div><div class="val num">1,240</div><div class="lbl">طالب مسجل — بريد جامعي موثّق</div></div>
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></div><div class="val num">412</div><div class="lbl">طالب عنده حجز واحد على الأقل</div><div class="sub dim">من جدول <span class="en">bookings</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-hourglass"/></svg></div><div class="val num">1</div><div class="lbl">دعوة تفعيل في الانتظار</div><div class="sub dim">OTP 6 أرقام — صلاحية 10 دقايق</div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></div><div class="val num">0</div><div class="lbl">حساب طالب معطّل</div><div class="sub dim">الحذف للحسابات النظيفة بس</div></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>الطلبة (1,240)</h3><span class="badge b-blue en">users.role = STUDENT</span><div style="margin-inline-start:auto;display:flex;gap:8px"><button class="btn btn-sm btn-ghost" onclick="App.openModal('modal-import-students')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> استيراد شيت إكسل</button><button class="btn btn-sm btn-teal" onclick="App.openModal('modal-student')">+ إضافة طالب</button></div></div>
+        <div class="stu-bar">
+          <div class="input-wrap"><input class="input" id="stu-q" type="search" placeholder="بحث بالاسم أو البريد أو الرقم الجامعي أو المحافظة…" oninput="App.stuSearch(this.value)" autocomplete="off"><span class="suffix"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg></span></div>
+          <select class="select" id="stu-faculty" onchange="App.stuFaculty(this.value)" title="فلترة بالكلية">
+            <option value="">كل الكليات</option>
+            <option value="الهندسة">الهندسة</option>
+            <option value="الحاسبات والمعلومات">الحاسبات والمعلومات</option>
+            <option value="الذكاء الاصطناعي">الذكاء الاصطناعي</option>
+            <option value="الطب">الطب</option>
+            <option value="طب الأسنان">طب الأسنان</option>
+            <option value="الصيدلة">الصيدلة</option>
+            <option value="العلاج الطبيعي">العلاج الطبيعي</option>
+            <option value="التمريض">التمريض</option>
+            <option value="التجارة">التجارة</option>
+            <option value="إدارة الأعمال">إدارة الأعمال</option>
+            <option value="الحقوق">الحقوق</option>
+            <option value="الآداب">الآداب</option>
+            <option value="العلوم">العلوم</option>
+          </select>
+          <select class="select" id="stu-year" onchange="App.stuYear(this.value)" title="فلترة بالسنة الدراسية">
+            <option value="">كل السنوات</option>
+            <option value="الفرقة الأولى">الفرقة الأولى</option>
+            <option value="الفرقة الثانية">الفرقة الثانية</option>
+            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+            <option value="الفرقة الخامسة">الفرقة الخامسة</option>
+            <option value="الفرقة السادسة">الفرقة السادسة</option>
+          </select>
+          <select class="select" id="stu-status" onchange="App.stuStatus(this.value)" title="فلترة بالحالة">
+            <option value="">كل الحالات</option>
+            <option value="active">نشِط</option>
+            <option value="invited">دعوة في الانتظار</option>
+            <option value="disabled">معطّل</option>
+            <option value="booked">عنده حجز</option>
+            <option value="unbooked">من غير حجز</option>
+          </select>
+          <select class="select" id="stu-size" onchange="App.stuSize(this.value)" title="عدد الصفوف في الصفحة">
+            <option value="25">25 في الصفحة</option>
+            <option value="50">50 في الصفحة</option>
+            <option value="100">100 في الصفحة</option>
+            <option value="500">500 في الصفحة</option>
+            <option value="0">كل الطلبة</option>
+          </select>
+          <button class="btn btn-sm btn-ghost" onclick="DL.file('students','xlsx')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> تنزيل القائمة إكسل</button>
+        </div>
+          <div class="tbl-wrap"><table class="tbl" id="stu-tbl">
+            <thead><tr><th>الطالب</th><th>البريد الجامعي</th><th>الكلية / الفرقة</th><th>آخر حجز</th><th>حالة الرحلة</th><th>إجراءات</th></tr></thead>
+            <tbody>
+              <tr><td class="strong">أحمد مراد شكري</td><td class="en">a.mourad@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثالثة</td><td class="dim">—</td><td><span class="badge b-amber">دعوة تفعيل في الانتظار</span></td><td><span class="link-cell"><button class="tlink">إعادة إرسال</button><button class="tlink red">حذف</button></span></td></tr>
+              <tr><td class="strong">عمر علي حسن</td><td class="en">omar.ali@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثالثة</td><td><span class="en">BOOK-7841</span> • المقعد <span class="en">A3</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:11</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
+              <tr><td class="strong">مريم السيد</td><td class="en">mariam.elged@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثانية</td><td><span class="en">BOOK-7829</span> • المقعد <span class="en">A1</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:02</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
+              <tr><td class="strong">زياد مصطفى</td><td class="en">ziad.mostafa@eng.asu.edu.eg</td><td>الهندسة • الفرقة الأولى</td><td><span class="en">BOOK-7852</span> • المقعد <span class="en">C5</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-amber">«الباص فاتني» — منتظر السائق</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">توجيه</button><button class="tlink">حذف</button></span></td></tr>
+              <tr><td class="strong">منى سيد</td><td class="en">mona.said@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثانية</td><td><span class="en">BOOK-7860</span> • المقعد <span class="en">B3</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-teal">التحول من 105# ← 318# (07:45)</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
+              <tr><td class="strong">سارة عبد الرحمن</td><td class="en">sara.abdelrahman@eng.asu.edu.eg</td><td>الهندسة • الفرقة الرابعة</td><td><span class="en">BOOK-7812</span> • المقعد <span class="en">A5</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:02</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="stu-pager">
+            <button class="btn btn-sm btn-ghost" id="stu-prev" onclick="App.stuPage(-1)">→ السابق</button>
+            <span class="dim" id="stu-shown">—</span>
+            <span class="dim en" id="stu-page">—</span>
+            <button class="btn btn-sm btn-ghost" id="stu-next" onclick="App.stuPage(1)">التالي ←</button>
+          </div>
+          <p class="dim mt-8">القائمة بتتقرا من <span class="en">users.role = STUDENT</span> كلها — بحث بالاسم/البريد/رقم الحجز/الموبايل مع فلترة بالحالة وترقيم من السيرفر. التفعيل بـ OTP من 6 أرقام على البريد الجامعي (صلاحية 10 دقايق) • بريد مش جامعي = رفض فوري • 3 محاولات غلط = قفل 10 دقايق.</p>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 13ج — حسابات اللوحة (ADMIN / PLANNER / ANALYST) ═══ -->
+    <section class="screen" id="screen-admins">
+      <div class="split-head">
+        <h3>الأدمن والصلاحيات</h3>
+        <span class="badge b-purple"><svg class="ic" aria-hidden="true"><use href="#um-lock"/></svg> للأدمن بس — RBAC (R17)</span>
+        <div class="actions">
+          <button class="btn btn-ghost" onclick="DL.file('admins','xlsx')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> تصدير الحسابات</button>
+          <button class="btn btn-ghost" onclick="App.go('students')"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg> شاشة الطلبة</button>
+          <button class="btn btn-primary" onclick="App.admNew()">+ إضافة حساب</button>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-shield"/></svg></div><div class="val num">4</div><div class="lbl">حساب يقدر يدخل اللوحة</div><div class="sub dim">من <span class="en">users.role IN (ADMIN, PLANNER, ANALYST)</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-crown"/></svg></div><div class="val num">2</div><div class="lbl">أدمن — كل الصلاحيات</div><div class="sub dim">الحذف وتعديل الحسابات للأدمن بس</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-key"/></svg></div><div class="val num">0</div><div class="lbl">جلسة توكن نشطة</div><div class="sub dim">7 أيام في الإنتاج — <span class="en">api_tokens</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg></div><div class="val num">1</div><div class="lbl">حساب بلا كلمة مرور</div><div class="sub dim">الحسابات بلا كلمة مرور فردية لا يمكنها تسجيل الدخول</div></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3 id="adm-count">حسابات اللوحة (4)</h3><span class="badge b-blue en">users.role ≠ DRIVER / STUDENT</span><button class="btn btn-sm btn-primary" onclick="App.admNew()" style="margin-inline-start:auto">+ إضافة حساب</button></div>
+
+        <div class="stu-bar">
+          <div class="input-wrap"><input class="input" id="adm-q" type="search" placeholder="بحث بالاسم أو البريد المؤسسي…" oninput="App.admSearch(this.value)" autocomplete="off"><span class="suffix"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg></span></div>
+          <select class="select" id="adm-role" onchange="App.admRole(this.value)" title="فلترة بالصلاحية">
+            <option value="">كل الصلاحيات</option>
+            <option value="ADMIN">ADMIN — تحكم كامل</option>
+            <option value="PLANNER">PLANNER — تشغيل</option>
+            <option value="ANALYST">ANALYST — قراءة</option>
+          </select>
+          <select class="select" id="adm-status" onchange="App.admStatus(this.value)" title="فلترة بالحالة">
+            <option value="">كل الحالات</option>
+            <option value="active">نشِط</option>
+            <option value="invited">دعوة في الانتظار</option>
+            <option value="disabled">معطّل</option>
+          </select>
+          <button class="btn btn-sm btn-ghost" onclick="App.admRefresh()"><svg class="ic" aria-hidden="true"><use href="#um-refresh"/></svg> تحديث</button>
+        </div>
+
+        <div class="tbl-wrap"><table class="tbl" id="admins-tbl">
+          <thead><tr><th>المستخدم</th><th>البريد المؤسسي</th><th>الصلاحية</th><th>الحالة</th><th>آخر دخول</th><th>جلسات</th><th>إجراءات</th></tr></thead>
+          <tbody>
+            <tr data-role="ADMIN" data-st="active"><td class="strong">م. أحمد محمود</td><td class="en" dir="ltr">a.mahmoud@unimove-ai.com</td><td><span class="badge b-purple en">ADMIN</span></td><td><span class="badge b-green"><span class="dot"></span>نشِط</span></td><td class="dim">—</td><td class="dim">—</td><td><span class="link-cell"><button class="tlink" onclick="App.admEdit(this.closest('tr'))">تعديل</button><button class="tlink gray" onclick="App.accountLog(this.closest('tr'))">سجل</button></span></td></tr>
+            <tr data-role="ADMIN" data-st="active"><td class="strong">م. خالد محمود</td><td class="en" dir="ltr">m.khaled@unimove-ai.com</td><td><span class="badge b-purple en">ADMIN</span></td><td><span class="badge b-green"><span class="dot"></span>نشِط</span></td><td class="dim">—</td><td class="dim">—</td><td><span class="link-cell"><button class="tlink" onclick="App.admEdit(this.closest('tr'))">تعديل</button><button class="tlink gray" onclick="App.accountLog(this.closest('tr'))">سجل</button></span></td></tr>
+            <tr data-role="PLANNER" data-st="active"><td class="strong">م. كريم فؤاد</td><td class="en" dir="ltr">planner@unimove-ai.com</td><td><span class="badge b-blue en">PLANNER</span></td><td><span class="badge b-green"><span class="dot"></span>نشِط</span></td><td class="dim">—</td><td class="dim">—</td><td><span class="link-cell"><button class="tlink" onclick="App.admEdit(this.closest('tr'))">تعديل</button><button class="tlink red" onclick="App.admToggle(this.closest('tr'))">تعطيل</button><button class="tlink red" onclick="App.admDelete(this.closest('tr'))">حذف</button></span></td></tr>
+            <tr data-role="ANALYST" data-st="active"><td class="strong">د. سارة عادل</td><td class="en" dir="ltr">analyst@unimove-ai.com</td><td><span class="badge b-teal en">ANALYST</span></td><td><span class="badge b-green"><span class="dot"></span>نشِط</span></td><td class="dim">—</td><td class="dim">—</td><td><span class="link-cell"><button class="tlink" onclick="App.admEdit(this.closest('tr'))">تعديل</button><button class="tlink red" onclick="App.admToggle(this.closest('tr'))">تعطيل</button><button class="tlink red" onclick="App.admDelete(this.closest('tr'))">حذف</button></span></td></tr>
+          </tbody>
+        </table></div>
+        <p class="dim mt-8">كل سطر بيتقرا من <span class="en">users</span> ويترابط بـ <span class="en">api_tokens</span> (عدد الجلسات النشطة وآخر دخول) و<span class="en">login_attempts</span> (المحاولات الفاشلة في آخر ١٥ دقيقة). الحماية: مقدرش تعدّل أو تحذف حسابك اللي انت داخل بيه، ومقدرش تعطّل آخر أدمن نشط — اللوحة ما تقفلش على نفسها (R17).</p>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 13د — تطبيق الموبايل (موك-أب الطالب والسائق) ═══ -->
+    <section class="screen" id="screen-analytics">
+      <div class="split-head">
+        <h3>تحليلات الذكاء الاصطناعي</h3>
+        <span class="badge b-dark en">travel_time_v1.joblib</span>
+        <span class="badge b-dark en">demand_v1.joblib</span>
+        <span class="badge b-teal" id="ml-real-badge" style="display:none">النوتبوكات مدرَّبة فعليًا ✓</span>
+        <span class="dim">آخر تدريب الليلة 03:00 ص</span>
+      </div>
+      <div class="grid g4">
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-target"/></svg></div><div class="val num">4.2 <small>دقيقة</small></div><div class="lbl">MAE — توقع زمن الرحلة</div><div class="sub up">أفضل من الهدف (5 دقائق)</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-down"/></svg></div><div class="val num">6.8 <small>دقيقة</small></div><div class="lbl">RMSE — معاقبة الأخطاء الكبيرة</div><div class="sub dim">لا قيم شاذة <span class="en">Outliers</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg></div><div class="val num">91%</div><div class="lbl">دقة توقع الطلب <span class="en">(Classification)</span></div><div class="sub dim">فئات الطلب: منخفض/متوسط/مرتفع</div></div>
+        <div class="card kpi"><div class="ic-box ic-green"><svg class="ic" aria-hidden="true"><use href="#um-shield"/></svg></div><div class="val num">0</div><div class="lbl">أخطاء <span class="en">Leakage</span></div><div class="sub up">فصل بيانات المستقبل بالكامل</div></div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3 id="demand-title">الطلب المتوقع مقابل سعة الحافلة — غدًا</h3><span class="badge b-blue" id="demand-badge">5 رحلات ذروة صباحية</span></div>
+          <div id="demand-bars" style="display:flex;flex-direction:column;gap:15px"></div>
+          <p class="dim mt-8">العلامة العمودية = سعة الحافلة • الشريط = الطلب المتوقع <span class="en">D̂</span> من نموذج <span class="en">XGBoost</span>.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>خريطة حرارة الطلب (ساعة × يوم)</h3><span class="badge b-purple">الأسبوع الحالي</span></div>
+          <div class="heat" id="heat-grid"></div>
+          <div class="dim mt-8" style="display:flex;justify-content:space-between"><span>أعلى ساعات الطلب</span><span>أقل</span></div>
+          <div class="otp-note mt-8" style="border-color:var(--amber)"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg> ذروة الصباح <b>07:00—09:00</b> — أعلى كثافة أحد وخميس</div>
+        </div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>مقارنة النماذج — <span id="models-unit">MAE بالدقائق</span></h3><span class="badge b-blue" id="models-src">بيانات 90 يومًا</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="models-tbl">
+            <thead><tr><th>النموذج</th><th>MAE</th><th>RMSE</th><th>الحالة</th></tr></thead>
+            <tbody>
+              <tr><td class="strong"><span class="en">Baseline</span> — المتوسط التاريخي</td><td class="num">11.5</td><td class="num">14.2</td><td><span class="badge b-gray">مرجع للمقارنة</span></td></tr>
+              <tr><td class="strong"><span class="en">Linear / Ridge</span></td><td class="num">8.1</td><td class="num">10.4</td><td><span class="badge b-gray">خطي بسيط</span></td></tr>
+              <tr><td class="strong"><span class="en">Random Forest</span></td><td class="num">4.6</td><td class="num">7.1</td><td><span class="badge b-blue">قريب من الأفضل</span></td></tr>
+              <tr class="row-here"><td class="strong"><span class="en">Gradient Boosting — XGBoost</span></td><td class="num" style="color:var(--ink-teal);font-weight:800">4.2</td><td class="num" style="color:var(--ink-teal);font-weight:800">6.8</td><td><span class="badge b-green">المختار للإنتاج ✓</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="grid g2 mt-8">
+            <button class="btn btn-ghost" onclick="DL.file('analytics','xlsx')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> تنزيل مقاييس النماذج إكسل</button>
+            <button class="btn btn-ghost" onclick="App.mlImport(this)"><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> استيراد نتائج التدريب من <span class="en">ml/</span></button>
+            <button class="btn btn-primary" onclick="App.runSolver(this,'candidate')"><svg class="ic" aria-hidden="true"><use href="#um-flask"/></svg> تقييم المرشح demand_v2 الآن</button>
+          </div>
+          <p class="dim mt-8" id="ml-import-note">الأرقام دي من <span class="en">ml_models</span> (وثيقة v2.6 §11). أول ما تدوس الاستيراد، اللوحة بتقرأ <span class="en">ml/metrics_*.json</span> اللي بتطلعه النوتبوكات بعد <span class="en">papermill</span> وتحوّل الجدول لنتائج حقيقية.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>حلقة الملاحظة والتقييم <span class="en">(Observation Loop)</span></h3><span class="badge b-teal"><span class="dot"></span>Live</span></div>
+          <div class="feed-item"><div class="who"><b>TripObservations مسجلة اليوم</b><span>24 ملاحظة رحلة مكتملة بأزمنة وصول فعلية — جاهزة للتدريب الليلي</span></div><span class="badge b-green">اكتمل</span></div>
+          <div class="feed-item"><div class="who"><b>متوسط الخطأ المتبقي <span class="en">(Residual)</span></b><span>1.3 دقيقة — النموذج مستقر فعليًا ضمن الحدود المقبولة</span></div><span class="badge b-teal">طبيعي</span></div>
+          <div class="feed-item"><div class="who"><b>إعادة تدريب مجدولة</b><span>الليلة 03:00 ص — مشروع <span class="en">demand_v2</span> مرشح للتقييم قبل النشر</span></div><span class="badge b-amber">مجدولة</span></div>
+          <p class="dim mt-8">تقييم يومي بـ <span class="en">TimeSeriesSplit (5 splits)</span> بدون تقسيم عشوائي — لتجنب <span class="en">Temporal Leakage</span>.</p>
+        </div>
+      </div>
+
+      <!-- نتائج التدريب الحقيقية من مجلد ml/ (بتظهر بعد الاستيراد) -->
+      <div class="grid g-2-1 mt-16" id="ml-real" style="display:none">
+        <div class="card">
+          <div class="card-head"><h3>خطأ النموذج حسب الخط</h3><span class="badge b-purple" id="ml-routes-model">—</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="ml-routes-tbl">
+            <thead><tr><th>الخط</th><th>رحلات الاختبار</th><th>MAE (راكب)</th><th>متوسط المتوقع</th><th>متوسط الفعلي</th><th>السعة</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="dim mt-8">من جدول <span class="en">ml_run_routes</span> — الخط اللي بيغلط فيه النموذج أكتر هو اللي يستاهل حافلة أكبر أو موعد بديل.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>ملف التدريب</h3><span class="badge b-teal" id="ml-ran-at">—</span></div>
+          <div id="ml-run-meta" style="display:flex;flex-direction:column;gap:9px"></div>
+          <p class="dim mt-8">الـ features ترتيبها من <span class="en">feature_importances_</span> نفسه اللي في النوتبوك.</p>
+        </div>
+      </div>
+
+      <div class="grid g-2-1 mt-16" id="ml-experimental-booking-horizon" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <h3>مرشح تجريبي — توقع الطلب من لقطات الحجز</h3>
+            <span class="badge b-amber">غير مفعّل للإنتاج</span>
+          </div>
+          <div class="tbl-wrap"><table class="tbl" id="ml-experimental-horizons">
+            <thead><tr><th>الأفق</th><th>Validation RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R²</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="dim mt-8" id="ml-experimental-overall"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>بيانات المرشح</h3><span class="badge b-purple en">HGB_horizon</span></div>
+          <p class="dim" id="ml-experimental-meta"></p>
+          <div class="otp-note mt-8" style="border-color:var(--amber)">
+            نتائج اختبار مستقلة من ملف لقطات الحجز المرفق؛ لا تُقارن مباشرةً بمقاييس نماذج الإنتاج ولا تغيّر التوقعات الحالية. يلزم ربط الخطوط وتغذية لقطات حقيقية قبل تفعيله.
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g-2-1 mt-16" id="ml-project-hgb-experiment" style="display:none">
+        <div class="card">
+          <div class="card-head">
+            <h3>تجربة HGB على بيانات المشروع</h3>
+            <span class="badge b-amber">تجريبي — غير مفعّل للإنتاج</span>
+          </div>
+          <div class="tbl-wrap"><table class="tbl" id="ml-project-hgb-table">
+            <thead><tr><th>النموذج / الأفق</th><th>MAE (راكب)</th><th>RMSE</th><th>R²</th><th>داخل ±3</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="dim mt-8" id="ml-project-hgb-status" role="status" aria-live="polite">جاري تحميل نتائج التجربة…</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>إعداد التجربة</h3><span class="badge b-purple en">HistGradientBoosting</span></div>
+          <div id="ml-project-hgb-meta" style="display:flex;flex-direction:column;gap:9px"></div>
+          <div class="otp-note mt-8" style="border-color:var(--amber)">
+            بيانات الاختبار اصطناعية. مقارنة HGB النهائي مع RF وXGBoost تستخدم نفس الميزات والتقسيم؛ نتائج 24 و6 ساعات تستخدم معلومات أقل ولا تُقارن بهما مباشرة.
+          </div>
+          <div class="grid g2 mt-8">
+            <a class="btn btn-ghost" href="ml/experimental_booking_horizon/project_hgb_test_predictions.csv" download>تنزيل توقعات الاختبار CSV</a>
+            <a class="btn btn-ghost" href="ml/experimental_booking_horizon/project_compatibility_report.json" target="_blank" rel="noopener">فتح تقرير التجربة JSON</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ شاشة 10 — تحسين الأسطول OR-Tools ═══ -->
+    <section class="screen" id="screen-fleet">
+      <div class="split-head">
+        <h3>تحسين توزيع الأسطول — <span class="en">Google OR-Tools</span></h3>
+        <span class="dim">الأحد 18 أكتوبر 2026</span>
+      </div>
+
+      <div class="card">
+        <div class="stat-strip" style="justify-content:space-between">
+          <div class="kv"><span>حالة الحل — Solver Status</span><b id="run-status" class="en" style="color:var(--text-3)">● NO RUN</b><span class="dim" id="run-status-note">مفيش شغلة محفوظة بعد</span></div>
+          <div class="kv"><span>إجمالي التكلفة المتوقعة</span><b class="num" id="run-cost">— ج</b><span class="dim" id="run-cost-note">ج/كم × المسافات من جدول buses</span></div>
+          <div class="kv"><span>طلب بدون خدمة</span><b class="num" id="run-unserved" style="color:var(--text-3)">—</b><span class="dim">عجز السعة مقابل D̂</span></div>
+          <div class="kv"><span>تاريخ الخطة</span><b id="run-date">26 أكتوبر 2026</b><span class="dim" id="run-model">الموديل: —</span></div>
+          <div style="display:flex;gap:10px;margin-inline-start:auto">
+            <button class="btn btn-ghost" onclick="DL.file('fleet','xlsx')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> تنزيل الخطة إكسل</button>
+            <button class="btn btn-primary" id="solve-btn" onclick="App.runSolver(this,'full')"><svg class="ic" aria-hidden="true"><use href="#um-zap"/></svg> تشغيل المحسّن الآن</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid g-2-1 mt-16">
+        <div class="card">
+          <div class="card-head"><h3>جدول تعيين الحافلات للرحلات</h3><span class="badge b-blue">47 متغير — <span class="en">AssignmentMatrix</span></span></div>
+          <div class="tbl-wrap"><table class="tbl" id="assign-tbl">
+            <thead><tr><th>الرحلة</th><th>الخط</th><th>الانطلاق</th><th>الطلب المتوقع</th><th>الحافلة المخصصة</th><th>السعة</th><th>التوصية</th></tr></thead>
+            <tbody>
+              <tr><td class="strong en">#201</td><td>مدينة نصر — الجامعة</td><td class="en">07:30 ص</td><td class="num strong">46</td><td class="en">105#</td><td class="num">28</td><td><span class="badge b-green en">OPTIMAL_MATCH</span></td></tr>
+              <tr><td class="strong en">#202</td><td>المعادي — الجامعة</td><td class="en">07:30 ص</td><td class="num strong">38</td><td class="en">318#</td><td class="num">44</td><td><span class="badge b-green en">OPTIMAL_MATCH</span></td></tr>
+              <tr><td class="strong en">#205</td><td>التجمع — الجامعة</td><td class="en">07:00 ص</td><td class="num strong" style="color:var(--ink-red)">52</td><td class="en">415#</td><td class="num">50</td><td><span class="badge b-amber en">UPGRADE_TO_50_SEAT_BUS</span></td></tr>
+              <tr><td class="strong en">#203</td><td>الدقي — الجامعة</td><td class="en">08:00 ص</td><td class="num">19</td><td class="en">122#</td><td class="num">28</td><td><span class="badge b-blue en">DOWNGRADE_TO_28_SEAT</span></td></tr>
+              <tr><td class="strong en">#204</td><td>مدينة نصر — الجامعة</td><td class="en">10:30 ص</td><td class="num">24</td><td class="en">204#</td><td class="num">28</td><td><span class="badge b-green en">OPTIMAL_MATCH</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="otp-note mt-8"><svg class="ic" aria-hidden="true"><use href="#um-info"/></svg> قيود التغطية: كل رحلة لها حافلة واحدة بالضبط • منع التداخل الزمني <span class="en">(Time Compatibility)</span> • عقوبة الطلب غير المخدوم <span class="en">β=500</span>.</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-head"><h3>مؤشرات الجودة</h3><span class="badge b-green">جميع القيود محققة</span></div>
+            <div style="display:flex;flex-direction:column;gap:13px">
+              <div><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>تغطية الرحلات</span><b class="num">100%</b></div><div class="bar"><i style="width:100%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>تغطية الطلب</span><b class="num">100%</b></div><div class="bar"><i style="width:100%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>تكلفة إضافية سبب التأخير <span class="en">α=2.0</span></span><b class="num">26.8 ج</b></div><div class="bar"><i class="amber" style="width:27%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>وقت الحل</span><b class="num en">0.42s</b></div><div class="bar"><i class="teal" style="width:8%"></i></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>قبل vs بعد التحسين</h3><span class="badge b-teal">وفّر 20%</span></div>
+            <div style="display:flex;flex-direction:column;gap:13px;font-size:12.5px">
+              <div><b>عدد الحافلات المستخدمة <span class="badge b-green">2−</span></b>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">قبل</span><div class="bar" style="flex:1"><i class="ghost" style="width:80%;background:var(--border-strong)"></i></div><b class="num">8</b></div>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">بعد</span><div class="bar" style="flex:1"><i style="width:60%"></i></div><b class="num">6</b></div>
+              </div>
+              <div><b>التكلفة الإجمالية (ج) <span class="badge b-green">20%−</span></b>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">قبل</span><div class="bar" style="flex:1"><i style="width:100%;background:var(--border-strong)"></i></div><b class="num">415</b></div>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">بعد</span><div class="bar" style="flex:1"><i class="teal" style="width:80%"></i></div><b class="num">332.25</b></div>
+              </div>
+              <div><b>الطلب غير المخدوم <span class="badge b-green">12−</span></b>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">قبل</span><div class="bar" style="flex:1"><i style="width:100%;background:var(--border-strong)"></i></div><b class="num">12</b></div>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="dim en" style="width:26px">بعد</span><div class="bar" style="flex:1"><i class="green" style="width:2%;background:var(--green)"></i></div><b class="num">0</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="height:44px"></div>
+    </section>
+
+    <!-- شريط حالة الـ Solver — خارج الشاشة عشان position:fixed ثابت (ميتأثرش بأنيميشن الدخول) -->
+    <div class="foot-status" id="ortools-foot">
+      <span><span class="badge b-dark en" id="run-engine">CP-SAT Solver</span></span>
+      <span id="run-stats">لسه مفيش شغلة محفوظة — دوس «تشغيل المحسّن الآن» علشان الخطة تتحسب من <span class="en">trips/buses</span> وتتسجل في <span class="en">optimization_runs</span></span>
+      <button class="btn btn-sm btn-navy" style="margin-inline-start:auto" id="plan-approve" onclick="App.approvePlan(this)"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> اعتماد الخطة وإرسالها للسائقين</button>
+    </div>
+
+    <!-- ═══ الإشعارات ═══ -->
+    <section class="screen" id="screen-notifications">
+      <div class="split-head"><h3>الإشعارات ومركز العمليات</h3><div class="actions"><button class="btn btn-ghost" onclick="App.markRead()"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> تعليم الكل كمقروء</button></div></div>
+      <div class="card" id="notif-card">
+        <div class="alert-row"><span class="pulse-dot red"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-dot"/></svg> تصعيد: طلب «الباص فاتني» — زياد مصطفى (C5)</b><p>مرّت 10 دقايق بدون رد من السائق • مقعده اتحرر لقائمة الانتظار (R15/R3) — يحتاج توجيه</p><div class="link-cell mt-8"><button class="btn btn-sm btn-primary" onclick="App.openModal('modal-missed')">رد وتوجيه</button><button class="btn btn-sm btn-ghost" onclick="API.ignore(15)">تجاهل</button></div></div></div>
+        <div class="alert-row"><span class="pulse-dot amber"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg> رحلة 318# لسه مكمّلتش مواعيدها</b><p>محطتان ناقصتان في جدول الغد — النشر بيتطلب اكتمال كل المواعيد (R11) • <span class="en">07:45 — 318#</span></p><div class="link-cell mt-8"><button class="btn btn-sm btn-ghost" onclick="App.go('schedule')">إكمال المواعيد ←</button></div></div></div>
+        <div class="alert-row"><span class="pulse-dot amber"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> تأخير +3 دقايق عند الحي السابع</b><p>الحافلة 105# — موعد جديد 07:08 • إشعارات وصلت لطلبة المحطة والمحطات اللي بعدها (R13)</p></div></div>
+        <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> طلب «الباص فاتني» اتحلّ — منى سيد</b><p>الكابتن وجّهها على 318# (07:45) • التذكرة اتجددت BOOK-7860 • الطالب استلم push</p></div></div>
+        <div class="alert-row"><span class="pulse-dot"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg> التحليلات الليلية اكتملت — 03:00 ص</b><p>24 TripObservation • نموذج XGBoost محدّث • demand_v2 مرشح للتقييم</p></div></div>
+        <div class="alert-row"><span class="pulse-dot red"></span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-lock"/></svg> محاولة دخول فاشلة على اللوحة</b><p>3 محاولات بكلمة مرور غلط لحساب m.khaled@unimove-ai.com — الحساب مقفل 15 دقيقة • IP مسجل في Audit Log</p></div></div>
+        <div class="alert-row"><span class="badge b-gray" style="align-self:center">مقروء</span><div class="txt"><b><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> تم نشر مواعيد اليوم 06:00</b><p>14 رحلة • 412 طالب استلموا موعد محطتهم بالـ push</p></div></div>
+      </div>
+    </section>
+
+    <!-- ═══ الرسائل والبث — جاهزة للربط بتطبيق الموبايل ═══ -->
+    <section class="screen" id="screen-messages">
+      <div class="split-head">
+        <h3>الرسائل والبث — قلب الربط بتطبيق الموبايل</h3>
+        <div class="actions"><span class="badge b-teal">Push • SMS • Email</span><span class="badge b-blue en">GET ?r=inbox</span></div>
+      </div>
+
+      <div class="grid" id="msg-grid" style="grid-template-columns:1.7fr 1fr;align-items:start">
+        <div class="card">
+          <div class="card-head"><h3>بث رسالة جديدة</h3><span class="badge b-blue">بتتحفظ في القاعدة فورًا</span></div>
+          <div class="form-grid" id="msg-compose">
+            <div class="field"><label>القناة</label>
+              <select class="select" id="msg-channel" onchange="App.msgPreview()">
+                <option value="push">Push — إشعار جوه تطبيق الموبايل</option>
+                <option value="sms">SMS — رسالة على رقم الموبايل</option>
+                <option value="email">Email — البريد الجامعي</option>
+              </select>
+            </div>
+            <div class="field"><label>الجمهور</label>
+              <select class="select" id="msg-aud" onchange="App.msgAudience()">
+                <option value="all_students">كل الطلبة (1,240)</option>
+                <option value="trip">ركاب رحلة معينة</option>
+                <option value="all_drivers">كل السائقين (12)</option>
+                <option value="student">طالب محدد</option>
+                <option value="absent">طلبة الغياب — متابعة R7</option>
+              </select>
+            </div>
+            <div class="field" id="msg-trip-wrap" style="display:none"><label>الرحلة</label>
+              <select class="select" id="msg-trip" onchange="App.msgAudience()">
+                <option value="">اختار الرحلة…</option>
+                <option value="105">105# — مدينة نصر (07:00)</option>
+                <option value="201">201# — التجمع (07:20)</option>
+                <option value="202">202# — المعادي (07:35)</option>
+                <option value="204">204# — مدينة نصر (10:00)</option>
+                <option value="318">318# — الدقي (07:45)</option>
+              </select>
+            </div>
+            <div class="field" id="msg-student-wrap" style="display:none"><label>الطالب — بريده الجامعي</label>
+              <input class="input en" id="msg-student" dir="ltr" placeholder="student.1@stu.asu.edu.eg" oninput="App.msgAudience()">
+            </div>
+            <div class="field full"><label>عنوان الرسالة *</label>
+              <input class="input" id="msg-title" maxlength="120" placeholder="مثال: تأخير 3 دقايق — 105#" oninput="App.msgPreview()">
+            </div>
+            <div class="field full"><label>نص الرسالة *</label>
+              <textarea class="input" id="msg-body" maxlength="500" rows="3" placeholder="اكتب الرسالة اللي هتوصل على موبايل الطالب…" oninput="App.msgPreview()"></textarea>
+            </div>
+          </div>
+          <div class="stat-strip mt-8" style="justify-content:flex-start;flex-wrap:wrap;gap:6px" id="msg-templates">
+            <span class="dim">قوالب سريعة:</span>
+            <button type="button" class="chip" onclick="App.msgTemplate('delay')"><svg class="ic" aria-hidden="true"><use href="#um-clock"/></svg> تأخير رحلة</button>
+            <button type="button" class="chip" onclick="App.msgTemplate('cancel')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg> إلغاء رحلة</button>
+            <button type="button" class="chip" onclick="App.msgTemplate('reminder')">⏰ تذكير بالاستلام</button>
+            <button type="button" class="chip" onclick="App.msgTemplate('licenses')"><svg class="ic" aria-hidden="true"><use href="#um-file"/></svg> رخص السواقين</button>
+          </div>
+          <div class="stat-strip mt-8" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <span class="dim" id="msg-to">هتوصل لـ 1,240 طالب</span>
+            <button class="btn btn-primary" onclick="App.sendMessage()"><svg class="ic" aria-hidden="true"><use href="#um-send"/></svg> إرسال البث</button>
+          </div>
+          <p class="dim mt-8">كل رسالة بتتحفظ في جدول <span class="en">messages</span> — التطبيق بيقرأ منها مباشرة، فاللي تبعتيه هنا يظهر في إنبوكس الموبايل على طول.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>معاينة على الموبايل</h3><span class="badge b-gray">Live</span></div>
+          <div style="display:flex;justify-content:center;padding:6px 0">
+            <div style="width:226px;border:7px solid var(--border-strong);border-radius:28px;padding:12px 10px;background:var(--bg)">
+              <div style="width:56px;height:5px;border-radius:3px;background:var(--border-strong);margin:0 auto 9px"></div>
+              <div style="font-size:11.5px;text-align:center" class="dim">UniMove — تطبيق الطالب</div>
+              <div style="margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px">
+                <b id="pv-title" style="font-size:12px"><svg class="ic" aria-hidden="true"><use href="#um-bell"/></svg> عنوان الإشعار</b>
+                <p id="pv-body" class="dim" style="font-size:11.5px;margin-top:4px">نص الرسالة هيظهر هنا زي ما الطالب هيشوفها بالظبط.</p>
+                <div style="display:flex;justify-content:space-between;margin-top:8px" class="dim">
+                  <span id="pv-ch">Push</span><span id="pv-time">الآن</span>
+                </div>
+              </div>
+              <div class="stat-strip" style="justify-content:center;margin-top:10px"><span class="chip active">الرحلات</span><span class="chip">تذكرتي</span><span class="chip">حسابي</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>سجل الرسائل</h3><span class="badge b-gray" id="msg-count">5 رسائل في السجل</span></div>
+        <div class="msg-filters">
+          <div class="top-search" style="flex:1;max-width:none"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg><input id="msg-q" placeholder="ابحث في العنوان أو النص أو رقم الرحلة…"></div>
+          <select class="select" id="msg-ch-filter" style="max-width:190px">
+            <option value="">كل القنوات</option>
+            <option value="push">Push</option>
+            <option value="sms">SMS</option>
+            <option value="email">Email</option>
+          </select>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" id="msg-tbl">
+          <thead><tr><th>العنوان</th><th>القناة</th><th>الجمهور</th><th>المستلمون</th><th>الحالة</th><th>الوقت</th><th>إجراءات</th></tr></thead>
+          <tbody>
+            <tr data-mid="1"><td class="strong"><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> مواعيد اليوم جاهزة — 06:00</td><td><span class="badge b-teal">Push</span></td><td>كل الطلبة</td><td class="num">412</td><td><span class="badge b-green">اتبعتت</span></td><td class="en">18 أكتوبر • 06:00</td><td><span class="link-cell"><button class="tlink red">حذف</button></span></td></tr>
+            <tr data-mid="2"><td class="strong"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> تأخير 3 دقايق — 105#</td><td><span class="badge b-teal">Push</span></td><td>رحلة 105#</td><td class="num">22</td><td><span class="badge b-green">اتبعتت</span></td><td class="en">18 أكتوبر • 07:09</td><td><span class="link-cell"><button class="tlink red">حذف</button></span></td></tr>
+            <tr data-mid="3"><td class="strong"><svg class="ic" aria-hidden="true"><use href="#um-key"/></svg> كود تفعيل حسابك — UniMove</td><td><span class="badge b-blue">SMS</span></td><td class="en">a.mourad@eng.asu.edu.eg</td><td class="num">1</td><td><span class="badge b-green">اتبعتت</span></td><td class="en">17 أكتوبر • 18:20</td><td><span class="link-cell"><button class="tlink red">حذف</button></span></td></tr>
+            <tr data-mid="4"><td class="strong"><svg class="ic" aria-hidden="true"><use href="#um-clipboard"/></svg> رحلة 318# — مواعيد مؤكدة</td><td><span class="badge b-teal">Push</span></td><td>رحلة 318#</td><td class="num">25</td><td><span class="badge b-green">اتبعتت</span></td><td class="en">17 أكتوبر • 20:00</td><td><span class="link-cell"><button class="tlink red">حذف</button></span></td></tr>
+            <tr data-mid="5"><td class="strong">⏰ تذكير: تجديد الرخص</td><td><span class="badge b-blue">SMS</span></td><td>كل السائقين</td><td class="num">12</td><td><span class="badge b-green">اتبعتت</span></td><td class="en">16 أكتوبر • 09:00</td><td><span class="link-cell"><button class="tlink red">حذف</button></span></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-head"><h3>ربط تطبيق الموبايل</h3><span class="badge b-teal">app_login → Bearer token</span></div>
+        <p class="dim">التطبيق بيعمل <span class="en">POST ?r=app_login</span> وياخد توكن، وبعدها بيقرأ جدوله وتذكرته وإنبوكسه بنفس التوكن. المعاينة الحية تتطلب حساب طالب أو سائق مخصصًا؛ لم تعد اللوحة تستخدم كلمات مرور مشتركة.</p>
+        <div class="stat-strip mt-8" style="justify-content:flex-start;flex-wrap:wrap;gap:8px">
+          <span class="badge b-gray en">GET ?r=inbox + Authorization</span>
+          <button class="btn btn-sm btn-ghost" onclick="App.testInbox('student')"><svg class="ic" aria-hidden="true"><use href="#um-phone"/></svg> إنبوكس طالب</button>
+          <button class="btn btn-sm btn-ghost" onclick="App.testInbox('driver')"><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg> إنبوكس سواق</button>
+        </div>
+        <div id="inbox-out" class="mt-8"></div>
+      </div>
+    </section>
+
+  </main><!-- /main-col -->
+</div><!-- /app-shell -->
+
+<!-- ══════════════════ مودالات / شيتات (15-forms) ══════════════════ -->
+
+<!-- إضافة حافلة -->
+<div class="modal-back" id="modal-bus">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> إضافة حافلة جديدة</h4><span class="badge b-blue">من 08</span><button class="x" onclick="App.closeModal('modal-bus')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>رقم الحافلة</label><input class="input en" placeholder="106#"></div>
+        <div class="field"><label>اللوحة</label><input class="input en" placeholder="ر س ب 4821"></div>
+        <div class="field ok"><label>السعة (مقعد)</label>
+          <select class="select"><option>44 مقعدًا — شبكة 6×8 ✓</option><option>28 مقعدًا — شبكة 7×4</option><option>50 مقعدًا</option></select>
+          <span class="hint ok"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> تم التحقق من تطابق شبكة المقاعد</span></div>
+        <div class="field"><label>السائق المخصص</label><select class="select"><option>الكابتن كريم فؤاد</option><option>الكابتن محمود السيد</option></select></div>
+      </div>
+      <p class="dim">السعة لازم تطابق شبكة المقاعد (28/44/50) — نفس الشبكة اللي شاشة الحجز مرسومة عليها.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-bus')">إلغاء</button><button class="btn btn-primary" onclick="App.saveForm('modal-bus')">حفظ الحافلة</button></div>
+  </div>
+</div>
+
+<!-- إضافة محطة -->
+<div class="modal-back" id="modal-stop">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-pin"/></svg> إضافة محطة على خط 105#</h4><span class="badge b-blue">12 / 08 — شريط المحطات</span><button class="x" onclick="App.closeModal('modal-stop')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field"><label>اسم المحطة</label><input class="input" placeholder="مصطفى النحاس (سيتي ستارز)"></div>
+      <div class="field"><label>الخط</label><select class="select"><option>105# — مدينة نصر → الجامعة</option></select></div>
+      <label class="check-row"><input type="radio" name="pos" checked> بعد عباس العقاد بـ 3 دقايق (المحطة السابقة)</label>
+      <div class="otp-note" style="border-color:var(--amber)"><svg class="ic" aria-hidden="true"><use href="#um-alert"/></svg> <div><b>محطة جديدة؟</b> إشعار فوري لكل الحجزين لكل محطة على الخط — أوقات الوصول كلها هتتعاد حسابها.</div></div>
+      <div class="field"><label>+ التسعيرة (جنيه)</label><input class="input en" value="35 جنيه"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-stop')">إلغاء</button><button class="btn btn-teal" onclick="App.saveForm('modal-stop')">حفظ الخط</button></div>
+  </div>
+</div>
+
+<!-- إضافة خط -->
+<div class="modal-back" id="modal-route">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-map"/></svg> خط تشغيل جديد</h4><span class="badge b-blue">من 08</span><button class="x" onclick="App.closeModal('modal-route')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>كود الخط</label><input class="input en" placeholder="RT-????-UNI" value="RT-NASR-UNI"></div>
+        <div class="field"><label>انطلاق أول رحلة</label><input class="input en" type="time" value="07:30"></div>
+      </div>
+      <div class="field"><label>المحطات (اسحب لإعادة الترتيب)</label>
+        <div class="stop-line">
+          <span class="chip active">٢ الحي الثامن</span><span class="chip active">٢ عباس العقاد</span><span class="chip active">٢ الحي السابع</span>
+          <span class="chip stop-add" onclick="App.openModal('modal-stop')">+ إضافة محطة</span>
+        </div>
+      </div>
+      <div class="field"><label>التسعيرة</label><input class="input" value="35 جنيه"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-route')">إلغاء</button><button class="btn btn-teal" onclick="App.saveForm('modal-route')">حفظ الخط</button></div>
+  </div>
+</div>
+
+<!-- إضافة سائق -->
+<div class="modal-back" id="modal-driver">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg> سائق جديد — RBAC: DRIVER</h4><span class="badge b-blue">من 13</span><button class="x" onclick="App.closeModal('modal-driver')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>الاسم الرباعي *</label><input class="input" value="مصطفى السيد عبد الله"></div>
+        <div class="field"><label>رقم الهاتف *</label><input class="input en" placeholder="01XX XXXX XXX" value="2XX XXXX 0100" dir="ltr"></div>
+        <div class="field"><label>رقم الرخصة *</label><input class="input en" value="GL-4821190" dir="ltr"></div>
+        <div class="field ok"><label>تاريخ الانتهاء</label><input class="input en" value="12/2027" dir="ltr"><span class="hint ok"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> سارية — أكثر من 6 شهور</span></div>
+        <div class="field full"><label>الحافلة المخصصة</label><select class="select"><option>105# — مدينة نصر → الجامعة (سعة 28)</option><option>204# — سعة 28</option><option>318# — سعة 44</option><option>415# — سعة 50</option><option>531# — سعة 28</option></select></div>
+      </div>
+      <p class="dim">كلمة مرور مؤقتة بـ SMS — أول دخول يفرض تغييرها وبيتحول لـ DRIVER في RBAC.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-driver')">إلغاء</button><button class="btn btn-primary" onclick="App.saveForm('modal-driver')">حفظ وإرسال بيانات التفعيل (SMS)</button></div>
+  </div>
+</div>
+
+<!-- إضافة طالب -->
+<div class="modal-back" id="modal-student">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg> طالب جديد — دعوة للتفعيل</h4><span class="badge b-teal">نموذج</span><button class="x" onclick="App.closeModal('modal-student')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>الاسم الرباعي *</label><input class="input" id="stu-f-name" placeholder="مثال: عمر أحمد علي"></div>
+        <div class="field"><label>البريد الجامعي *</label><div class="input-wrap"><input class="input en" id="stu-f-email" placeholder="omar_ahmed@delta.com" dir="ltr"><span class="suffix"><svg class="ic" aria-hidden="true"><use href="#um-mail"/></svg></span></div><span class="hint">نطاق جامعي (.edu.eg أو @delta.com)</span></div>
+        <div class="field"><label>الكلية *</label><select class="select" id="stu-f-faculty">
+          <option value="الهندسة">الهندسة</option>
+          <option value="الحاسبات والمعلومات">الحاسبات والمعلومات</option>
+          <option value="الذكاء الاصطناعي">الذكاء الاصطناعي</option>
+          <option value="الطب">الطب</option>
+          <option value="طب الأسنان">طب الأسنان</option>
+          <option value="الصيدلة">الصيدلة</option>
+          <option value="العلاج الطبيعي">العلاج الطبيعي</option>
+          <option value="التمريض">التمريض</option>
+          <option value="التجارة">التجارة</option>
+          <option value="إدارة الأعمال">إدارة الأعمال</option>
+          <option value="الحقوق">الحقوق</option>
+          <option value="الآداب">الآداب</option>
+          <option value="العلوم">العلوم</option>
+        </select></div>
+        <div class="field"><label>السنة الدراسية *</label><select class="select" id="stu-f-year">
+          <option value="الفرقة الأولى">الفرقة الأولى</option>
+          <option value="الفرقة الثانية">الفرقة الثانية</option>
+          <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+          <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+          <option value="الفرقة الخامسة">الفرقة الخامسة</option>
+          <option value="الفرقة السادسة">الفرقة السادسة</option>
+        </select></div>
+        <div class="field"><label>الرقم الجامعي (ID)</label><input class="input en" id="stu-f-uid" placeholder="مثال: 20240152" dir="ltr"></div>
+        <div class="field"><label>المحافظة</label><input class="input" id="stu-f-gov" placeholder="مثال: الدقهلية / المنصورة"></div>
+        <div class="field"><label>رقم الهاتف</label><input class="input en" id="stu-f-phone" placeholder="0101XXXXXXX" dir="ltr"></div>
+        <div class="field"><label>نوع الحساب</label><select class="select" id="stu-f-type"><option>اشتراك شهري (بخصم 20%)</option><option>رحلة مفردة</option></select></div>
+      </div>
+      <p class="dim">لو كتبت الرقم الجامعي بيتفعل الحساب مباشرة وكلمة مروره بتكون الرقم الجامعي — وإلا بيتبعت OTP على البريد الجامعي.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-student')">إلغاء</button><button class="btn btn-teal" onclick="App.saveForm('modal-student')">حفظ الطالب</button></div>
+  </div>
+</div>
+
+<!-- استيراد طلبة من شيت إكسل -->
+<div class="modal-back" id="modal-import-students">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> استيراد طلبة من شيت إكسل</h4><span class="badge b-teal">Excel / CSV</span><button class="x" onclick="App.closeModal('modal-import-students')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field full">
+          <label>نوع الشيت *</label>
+          <select class="select" id="imp-stu-gender" required>
+            <option value="">— اختار بنات أو أولاد —</option>
+            <option value="female">طالبات (بنات)</option>
+            <option value="male">طلاب (أولاد)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>ملف الإكسل (.xlsx أو .csv) *</label>
+          <input class="input" id="imp-stu-file" type="file" accept=".xlsx,.csv">
+          <span class="hint">لازم يحتوي الملف على صف عناوين واضح، وكل صف طالب به: <b>الاسم</b>، <b>الرقم الجامعي</b>، <b>المحافظة</b>. الكلية والسنة الدراسية والهاتف اختيارية. املأ ورقة «بيانات الطلبة» في النموذج؛ ورقة «مثال توضيحي» للعرض فقط.</span>
+        </div>
+        <div class="field">
+          <label>الكلية الافتراضية (لو مش في الشيت)</label>
+          <select class="select" id="imp-stu-faculty">
+            <option value="">— حسب الموجود في الشيت —</option>
+            <option value="الهندسة">الهندسة</option>
+            <option value="الحاسبات والمعلومات">الحاسبات والمعلومات</option>
+            <option value="الذكاء الاصطناعي">الذكاء الاصطناعي</option>
+            <option value="الطب">الطب</option>
+            <option value="طب الأسنان">طب الأسنان</option>
+            <option value="الصيدلة">الصيدلة</option>
+            <option value="العلاج الطبيعي">العلاج الطبيعي</option>
+            <option value="التمريض">التمريض</option>
+            <option value="التجارة">التجارة</option>
+            <option value="إدارة الأعمال">إدارة الأعمال</option>
+            <option value="الحقوق">الحقوق</option>
+            <option value="الآداب">الآداب</option>
+            <option value="العلوم">العلوم</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>السنة الدراسية الافتراضية (لو مش في الشيت)</label>
+          <select class="select" id="imp-stu-year">
+            <option value="">— حسب الموجود في الشيت —</option>
+            <option value="الفرقة الأولى">الفرقة الأولى</option>
+            <option value="الفرقة الثانية">الفرقة الثانية</option>
+            <option value="الفرقة الثالثة">الفرقة الثالثة</option>
+            <option value="الفرقة الرابعة">الفرقة الرابعة</option>
+            <option value="الفرقة الخامسة">الفرقة الخامسة</option>
+            <option value="الفرقة السادسة">الفرقة السادسة</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-8" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm btn-ghost" onclick="App.downloadStuTemplate()">⬇ تنزيل نموذج Excel جاهز (.xlsx)</button>
+        <span class="dim">البريد يتولد من أول اسمين: <span class="en">first_second@delta.com</span> • كلمة المرور الأولية هي الرقم الجامعي.</span>
+      </div>
+      <div id="imp-stu-result" class="mt-12" style="display:none"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-import-students')">إلغاء</button><button class="btn btn-teal" id="imp-stu-btn" data-stage="preview" onclick="App.importStudentsExcel()">رفع ومعاينة الشيت</button></div>
+  </div>
+</div>
+
+<!-- إضافة / تعديل حساب لوحة (ADMIN بس — R17) -->
+<div class="modal-back" id="modal-admin">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-crown"/></svg> <span id="adm-form-title">إضافة حساب لوحة جديد — الأدمن بس</span></h4><span class="badge b-purple">RBAC R17</span><button class="x" onclick="App.admClose()"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>اسم المستخدم *</label><input class="input" id="adm-f-name" placeholder="مثال: م. هالة صبري" autocomplete="off"></div>
+        <div class="field"><label>البريد المؤسسي *</label><div class="input-wrap"><input class="input en" id="adm-f-email" placeholder="name@unimove-ai.com" dir="ltr" autocomplete="off"><span class="suffix"><svg class="ic" aria-hidden="true"><use href="#um-mail"/></svg></span></div><span class="hint">الدخول للوحات التحكم بالحسابات المؤسسية فقط</span></div>
+        <div class="field"><label>رقم الهاتف</label><input class="input en" id="adm-f-phone" placeholder="01XX XXXX XXX" dir="ltr" autocomplete="off"></div>
+        <div class="field"><label>كلمة المرور</label><div class="input-wrap"><input class="input en" id="adm-f-pass" type="password" placeholder="8 أحرف على الأقل" dir="ltr" autocomplete="new-password"><span class="suffix" id="adm-eye"><svg class="ic" aria-hidden="true"><use href="#um-eye"/></svg></span></div><span class="hint">فاضية = حساب دعوة بلا كلمة مرور</span></div>
+        <div class="field"><label>الصلاحية *</label><select class="select" id="adm-f-role">
+          <option value="ADMIN">ADMIN — تحكم كامل + الحسابات</option>
+          <option value="PLANNER" selected>PLANNER — تشغيل وجداول</option>
+          <option value="ANALYST">ANALYST — قراءة وتقارير</option>
+        </select></div>
+        <div class="field"><label>حالة الحساب</label><select class="select" id="adm-f-status">
+          <option value="active" selected>نشِط — يدخل فورًا</option>
+          <option value="invited">دعوة — لحد ما يستلم التفعيل</option>
+          <option value="disabled" id="adm-opt-disabled" style="display:none">معطّل — موقوف مؤقتًا (جلساته بتفصل)</option>
+        </select></div>
+      </div>
+      <p class="dim" id="adm-form-note">الباسورد بيتخزّن <span class="en">bcrypt</span> ومش بيقرأ منه أحد — والتوكن بيتملى SHA-256 في <span class="en">api_tokens</span>. الدور بيحدد إيه اللي المستخدم ده يشوفه.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="App.admClose()">إلغاء</button>
+      <button class="btn btn-ghost" onclick="App.admFormReset()">تفريغ</button>
+      <button class="btn btn-ghost" id="adm-cancel" onclick="App.admClose()" style="display:none">رجوع من غير تعديل</button>
+      <button class="btn btn-primary" id="adm-save" onclick="App.saveForm('modal-admin')">حفظ الحساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- تعطيل — خطوتين -->
+<div class="modal-back" id="modal-disable">
+  <div class="modal modal-danger">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg> تعطيل: محمد جابر (سائق)</h4><span class="badge b-red">من 13</span><button class="x" onclick="App.closeModal('modal-disable')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <label class="check-row"><input type="checkbox" id="dis-1"> فهمت: منعه من التعيين في OR-Tools ورحلاته المجدولة هتتحول لتعيين يدوي وإشعار لـ 3 لحجزين</label>
+      <label class="check-row"><input type="checkbox" id="dis-2"> إشعار للطلبة المتأثرين بالتعديلات</label>
+      <div class="field warn"><label>اكتب «تعطيل» للتأكيد</label><input class="input" id="dis-word" placeholder="تعطيل"><span class="hint warn">السبب: رخصة منتهية — بيتسجل في Audit Log</span></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-disable')">رجوع</button><button class="btn btn-danger disabled" id="dis-btn" onclick="App.saveForm('modal-disable')">تأكيد التعطيل</button></div>
+  </div>
+</div>
+
+<!-- نشر مواعيد الغد -->
+<div class="modal-back" id="modal-publish">
+  <div class="modal">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-download"/></svg> مراجعة قبل النشر — الخميس 16 أكتوبر</h4><span class="badge b-blue">من 12</span><button class="x" onclick="App.closeModal('modal-publish')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div id="pub-list">
+      <div class="feed-item" style="border:none;padding:8px 0"><span style="color:var(--ink-green)"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></span><div class="who"><b>105# — 07:30 • 6 محطات كاملة</b></div></div>
+      <div class="feed-item" style="border:none;padding:8px 0"><span style="color:var(--ink-green)"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></span><div class="who"><b>201# — 07:00 • 5 محطات كاملة</b></div></div>
+      <div class="feed-item" style="border:none;padding:8px 0"><span style="color:var(--ink-red)"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></span><div class="who"><b style="color:var(--ink-red)">الرحلة 318# — 07:45: ناقصة مواعيدها محطتين</b><span>منعتعل لحد الإكمال (R11) — <button type="button" class="link-btn" onclick="App.fix318(event)">إكمال المواعيد ←</button></span></div></div>
+      </div>
+      <p class="dim">النشر إلزامي قبل 06:00 — كل راكب يستلم push بموعد محطته.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-publish')">إلغاء</button><button class="btn btn-primary disabled" id="pub-btn" onclick="App.saveForm('modal-publish')">نشر وإشعار 412 راكب</button></div>
+  </div>
+</div>
+
+<!-- رد الباص فاتني -->
+<div class="modal-back" id="modal-missed">
+  <div class="modal modal-warn">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg> طلب من زياد مصطفى — مصطفى النحاس</h4><span class="badge b-amber">من 04</span><button class="x" onclick="App.closeModal('modal-missed')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <p class="muted">نقل على <span class="en">#318 (07:45)</span> — الحافلة في محطتك الحالية • أديله وقت وموصل المتوقع</p>
+      <label class="check-row"><input type="radio" name="mrep" checked> نقل على حافلة تانية — <b>318# (07:45)</b> — الحجز بيتحول لها + تذكرة QR جديدة</label>
+      <label class="check-row"><input type="radio" name="mrep"> موعد في محطة جاية</label>
+      <label class="check-row"><input type="radio" name="mrep"> اتصال به حالًا</label>
+      <p class="dim">⏱ لو مفيش رد خلال 10 دقايق: الطلب بيتصعد للأدمن تلقائيًا + مقعد الطالب لقائمة الانتظار (R15).</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-missed')">تجاهل</button><button class="btn btn-primary" onclick="App.saveForm('modal-missed')">إرسال الرد + push للطالب</button></div>
+  </div>
+</div>
+
+<!-- تأكيد البث الجماعي — قبل أي رسالة بتوصل لأكتر من 20 مستلم -->
+<div class="modal-back" id="modal-broadcast">
+  <div class="modal modal-warn" style="width:min(460px,100%)">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-send"/></svg> تأكيد البث الجماعي</h4><span class="badge b-amber">إجراء مش بيترجع</span><button class="x" onclick="App.closeModal('modal-broadcast')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <p class="muted">هتبعت الرسالة دي لـ <b id="bc-count">—</b> عبر <b id="bc-ch">Push</b> — الجمهور: <b id="bc-to">—</b></p>
+      <div class="sheet" style="cursor:default;box-shadow:none">
+        <div class="mini-body" style="padding:12px">
+          <div class="mini-head" style="padding:0 0 8px"><b id="bc-title" style="font-size:13px">—</b><span class="mi"><svg class="ic" aria-hidden="true"><use href="#um-phone"/></svg></span></div>
+          <p class="dim" style="margin:0">هتظهر في إنبوكس التطبيق لكل مستلم في الجمهور المحدد، وبتتحفظ في سجل الرسائل فورًا.</p>
+        </div>
+      </div>
+      <p class="dim mt-8">اتأكد من الجمهور والقناة — البث بيتسجل في Audit Log باسمك.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-broadcast')">رجوع للمراجعة</button><button class="btn btn-primary" onclick="App.confirmBroadcast()"><svg class="ic" aria-hidden="true"><use href="#um-zap"/></svg> تأكيد وإرسال</button></div>
+  </div>
+</div>
+
+<!-- تعديل عام (من أي جدول) -->
+<div class="modal-back" id="modal-edit">
+  <div class="modal" style="width:min(430px,100%)">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-edit"/></svg> تعديل السجل</h4><button class="x" onclick="App.closeModal('modal-edit')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="field"><label id="edit-lbl-1">الاسم / البيان</label><input class="input" id="edit-name"></div>
+      <div class="field"><label id="edit-lbl-2">القيمة / الحالة</label><input class="input" id="edit-val"></div>
+      <p class="dim" id="edit-hint">التعديلات على الجداول الحية — كل تعديل بيتوثق في Audit Log.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-edit')">إلغاء</button><button class="btn btn-primary" onclick="App.saveForm('modal-edit')">حفظ التعديل</button></div>
+  </div>
+</div>
+
+<!-- تأكيد حذف -->
+<div class="modal-back" id="modal-confirm">
+  <div class="modal modal-danger" style="width:min(430px,100%)">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-trash"/></svg> تأكيد الحذف</h4><button class="x" onclick="App.closeModal('modal-confirm')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <p class="muted" id="confirm-text">هل أنت متأكد من حذف هذا السجل؟</p>
+      <p class="dim">الحذف بيتنفّذ <b>فعليًا</b> في قاعدة البيانات وموثّق في Audit Log — أي سجل عليه حجوزات بيرفض وبيوجّهك للتعطيل (R2/R8).</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-confirm')">رجوع</button><button class="btn btn-danger" onclick="App.saveForm('modal-confirm')">تأكيد الحذف</button></div>
+  </div>
+</div>
+
+<!-- تأكيد حذف محاضرة من الجدول -->
+<div class="modal-back" id="modal-course-delete">
+  <div class="modal modal-danger course-delete-modal" role="dialog" aria-modal="true" aria-labelledby="course-delete-title">
+    <div class="modal-head">
+      <h4 id="course-delete-title"><svg class="ic" aria-hidden="true"><use href="#um-trash"/></svg> حذف محاضرة</h4>
+      <button class="x" type="button" aria-label="إغلاق" onclick="App.closeModal('modal-course-delete')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button>
+    </div>
+    <div class="modal-body course-delete-body">
+      <div class="course-delete-icon"><svg class="ic" aria-hidden="true"><use href="#um-trash"/></svg></div>
+      <p class="course-delete-question">هل تريد حذف هذه المحاضرة؟</p>
+      <p class="course-delete-name" id="course-delete-name">هذه المحاضرة</p>
+      <p class="course-delete-note">سيُحذف هذا الموعد فقط، وستظل بقية مواعيد المادة كما هي.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" onclick="App.closeModal('modal-course-delete')">إلغاء</button>
+      <button class="btn btn-danger" type="button" onclick="API.confirmDeleteCourseSchedule()"><svg class="ic" aria-hidden="true"><use href="#um-trash"/></svg> حذف المحاضرة</button>
+    </div>
+  </div>
+</div>
+
+<!-- كشف الركاب (d2 مقابل) -->
+<div class="modal-back" id="modal-roster">
+  <div class="modal" style="width:min(640px,100%)">
+    <div class="modal-head"><h4 id="roster-title"><svg class="ic" aria-hidden="true"><use href="#um-clipboard"/></svg> كشف الركاب — رحلة 105#</h4><button class="x" onclick="App.closeModal('modal-roster')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="bar" style="flex:1;margin-inline-end:14px"><i class="teal" id="roster-bar" style="width:82%"></i></div>
+        <b class="num" id="roster-progress">صعد 18 من 22 — 82%</b>
+      </div>
+      <div class="stat-strip">
+        <span class="chip active" onclick="App.rosterFilter(this,'all')">الكل (22)</span>
+        <span class="chip" onclick="App.rosterFilter(this,'up')">صعد (18)</span>
+        <span class="chip" onclick="App.rosterFilter(this,'not')">لم يصعد (4)</span>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="roster-tbl">
+        <tbody>
+          <tr data-st="up"><td class="strong">مريم السيد</td><td class="en">A1</td><td class="en">BOOK-7829</td><td><span class="badge b-green">صعد ✓ 07:02</span></td></tr>
+          <tr data-st="up"><td class="strong">يوسف إبراهيم</td><td class="en">A4</td><td class="en">BOOK-7830</td><td><span class="badge b-green">صعد ✓ 07:04</span></td></tr>
+          <tr data-st="up"><td class="strong">أحمد خالد</td><td class="en">A2</td><td class="en">BOOK-7831</td><td><span class="badge b-green">صعد ✓ 07:05</span></td></tr>
+          <tr data-st="up"><td class="strong">عمر علي حسن</td><td class="en">A3</td><td class="en">BOOK-7841</td><td><span class="badge b-green">صعد ✓ 07:11</span></td></tr>
+          <tr data-st="up"><td class="strong">سارة عبد الرحمن</td><td class="en">A5</td><td class="en">BOOK-7812</td><td><span class="badge b-green">صعد ✓ 07:02</span></td></tr>
+          <tr data-st="up"><td class="strong">سلمى حامد</td><td class="en">C2</td><td class="en">BOOK-7813</td><td><span class="badge b-green">صعد ✓ 07:15</span></td></tr>
+          <tr data-st="not"><td class="strong">منى سيد</td><td class="en">B3</td><td class="en">BOOK-7860</td><td><span class="badge b-teal">تم التوجيه ← 318# (07:45) ✓</span></td></tr>
+          <tr data-st="not"><td class="strong">زياد مصطفى</td><td class="en">C5</td><td class="en">BOOK-7852</td><td><span class="badge b-amber">لم يصعد — «الباص فاتني»</span></td></tr>
+          <tr data-st="not"><td class="strong">رنا حلمي</td><td class="en">D1</td><td class="en">BOOK-7855</td><td><span class="badge b-amber">لم يصعد بعد</span></td></tr>
+          <tr data-st="not"><td class="strong">ميار أشرف</td><td class="en">D7</td><td class="en">BOOK-7857</td><td><span class="badge b-amber">لم يصعد بعد</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="dim">«بيتقفل الصعود 07:40» — بعدها كل «لم يصعد» يتحول غائبًا (R3/R2). بحث داخل الكشف من التوب بار.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-roster')">إغلاق</button><button class="btn btn-teal" onclick="App.toast('info','المقاعد الحية','خريطة 7×4 — تركوازي=صعد، كهرماني=محجوز، رمادي=فاضل (d3)')"><svg class="ic" aria-hidden="true"><use href="#um-box"/></svg> المقاعد الحية</button></div>
+  </div>
+</div>
+
+<!-- ملف حضور الطالب -->
+<div class="modal-back" id="modal-profile">
+  <div class="modal" style="width:min(460px,100%)">
+    <div class="modal-head"><div class="avatar blue" id="prof-avatar">ع</div><div style="flex:1"><h4 id="prof-name">ملف حضور — عمر علي حسن</h4><span class="dim en" id="prof-sub">BOOK-7841 • مقعد A3 • 105# • الحي السابع</span></div><button class="x" onclick="App.closeModal('modal-profile')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body">
+      <div class="grid g3" style="gap:10px">
+        <div class="card kpi" style="padding:12px"><div class="val num" id="prof-pct" style="font-size:22px;color:var(--ink-green)">95%</div><div class="lbl" id="prof-pct-lbl">نسبة الحضور</div></div>
+        <div class="card kpi" style="padding:12px"><div class="val num" id="prof-trips" style="font-size:22px">114</div><div class="lbl" id="prof-trips-lbl">رحلة هذا التيرم</div></div>
+        <div class="card kpi" style="padding:12px"><div class="val num" id="prof-miss" style="font-size:22px;color:var(--ink-amber)">1</div><div class="lbl" id="prof-miss-lbl">غياب بدون إلغاء</div></div>
+      </div>
+      <div class="feed-item"><div class="who"><b>آخر سجلات المسح</b><span class="en" id="prof-scans">105# 07:11 ✓ • 204# 07:09 ✓ • 318# 07:44 ✓</span></div><span class="badge b-green" id="prof-state">حاضر</span></div>
+      <div class="feed-item"><div class="who"><b id="prof-plan">اشتراك شهري — الهندسة الفرقة التالتة</b><span>البيتحسم يوميًا من أيام الحضور الفعلي بس (R7)</span></div><span class="badge b-blue" id="prof-plan-state">نشِط</span></div>
+      <p class="dim">السائق بيشوف كشف رحلته بس، والأدمن بيشوف كل حاجة، والطالب سجله هو بس (R8).</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-profile')">إغلاق</button><button class="btn btn-teal" onclick="App.msgToStudent(this)"><svg class="ic" aria-hidden="true"><use href="#um-mail"/></svg> تواصل</button></div>
+  </div>
+</div>
+
+<!-- تذكرة QR حية -->
+<div class="modal-back" id="modal-ticket">
+  <div class="modal" style="width:min(380px,100%)">
+    <div class="modal-head"><h4><svg class="ic" aria-hidden="true"><use href="#um-ticket"/></svg> تذكرة الصعود — <span class="en" id="ticket-book">BOOK-7841</span></h4><button class="x" onclick="App.closeModal('modal-ticket')"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></button></div>
+    <div class="modal-body center">
+      <div style="display:flex;justify-content:center">
+        <div class="qr-box"><canvas id="qr-canvas" width="100" height="100"></canvas><span class="qr-count num" id="qr-count">30</span></div>
+      </div>
+      <p class="dim mt-16">الكود بيتجدد كل 30 ثانية بـ <span class="en">nonce</span> جديد • <span class="en">exp = iat + 90s</span> — HMAC-SHA256</p>
+      <div style="text-align:start;background:var(--inset);border-radius:11px;padding:12px 16px;font-size:12.5px">
+        <b id="ticket-name">عمر علي حسن — مقعد A3</b><br>
+        <span class="dim" id="ticket-meta">حافلة 105# • محطة الحي السابع • 35 جنيه • بوابة الصعود مفتوحة</span>
+      </div>
+      <div class="row-chip mt-8" id="scan-result" style="display:none"></div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-3)">
+        <span style="color:var(--ink-green)"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg> تم التحقق عند الصعود</span><span style="color:var(--ink-teal)">● الحافلة هنا الآن</span><span>□ الوصول 08:28</span>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="App.closeModal('modal-ticket')">إغلاق</button><button class="btn btn-primary" id="scan-btn" onclick="App.simulateScan(this)"><svg class="ic" aria-hidden="true"><use href="#um-scan"/></svg> محاكاة مسح السائق</button></div>
+  </div>
+</div>
+
+<div class="toast-zone" id="toast-zone"></div>
+
+<!-- وثيقة التقرير — بتتبني من js/dl.js وبتطبع لوحدها على A4 (مش لقطة للداشبورد) -->
+<div id="print-doc"></div>
+
+<script src="js/vendor/three.min.js?v=114"></script>
+<script src="js/login3d.js?v=115"></script>
+<script src="js/app.js?v=120"></script>
+<script src="js/loginfx.js?v=114"></script>
+<script src="js/api.js?v=123"></script>
+<script src="js/validate.js?v=115"></script>
+<script src="js/dl.js?v=114"></script>
+<script src="js/polish.js?v=114"></script>
+<script>
+/* إخفاء شاشة الإقلاع بعد جهوزية الصفحة فعليًا (خط + صور + سكربتات).
+   أقل مدة ظهور 520ms عشان مفيش رمشة، وأقصى انتظار 4.5s لو حاجة علّقت. */
+(function () {
+  var el = document.getElementById('um-loader');
+  if (!el) return;
+  var t0 = performance.now(), done = false;
+  function hide() {
+    if (done) return; done = true;
+    var wait = Math.max(0, 520 - (performance.now() - t0));
+    setTimeout(function () {
+      el.classList.add('is-done');
+      document.documentElement.classList.remove('um-loading');
+      setTimeout(function () { el.remove(); }, 700);
+    }, wait);
+  }
+  function ready() {
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(hide, hide);
+    else hide();
+  }
+  if (document.readyState === 'complete') ready();
+  else window.addEventListener('load', ready);
+  setTimeout(hide, 4500);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "model": "HGB_horizon",
+  "label": "HistGradientBoosting — horizon-specific pipelines",
+  "status": "EXPERIMENTAL",
+  "production_enabled": false,
+  "target": "Actual_Passengers",
+  "selection_rule": "Lowest combined validation RMSE across model candidates (all horizons)",
+  "dataset": {
+    "file": "Booking_Snapshots.csv",
+    "snapshots": 25000,
+    "trips": 5000,
+    "train_trips": 3500,
+    "validation_trips": 750,
+    "test_trips": 750,
+    "test_period": "2026-12-27 to 2027-01-14",
+    "routes": "R001-R025"
+  },
+  "overall": {
+    "validation_rmse": 3.9384,
+    "test_mae": 3.0351,
+    "test_rmse": 4.0734,
+    "test_r2": 0.9792
+  },
+  "horizons": [
+    {
+      "name": "48h",
+      "validation_rmse": 4.9902,
+      "test_mae": 3.8493,
+      "test_rmse": 5.1268,
+      "test_r2": 0.967
+    },
+    {
+      "name": "24h",
+      "validation_rmse": 3.8747,
+      "test_mae": 3.0125,
+      "test_rmse": 4.0021,
+      "test_r2": 0.9799
+    },
+    {
+      "name": "12h",
+      "validation_rmse": 3.5873,
+      "test_mae": 2.7729,
+      "test_rmse": 3.6595,
+      "test_r2": 0.9832
+    },
+    {
+      "name": "6h",
+      "validation_rmse": 3.5503,
+      "test_mae": 2.7533,
+      "test_rmse": 3.7025,
+      "test_r2": 0.9828
+    },
+    {
+      "name": "1h",
+      "validation_rmse": 3.4877,
+      "test_mae": 2.7877,
+      "test_rmse": 3.6827,
+      "test_r2": 0.983
+    }
+  ],
+  "artifact": "best_horizon_models.joblib",
+  "scikit_learn_version": "1.6.1",
+  "duplicate_artifacts_identical": true,
+  "notebook_executed_in_workspace": false,
+  "production_note": "Uses snapshot-level booking features and route IDs that do not map to the current production forecast inputs. Keep separate from production metrics and predictions until validated on real project snapshots."
+}

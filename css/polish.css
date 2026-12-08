@@ -1,0 +1,2197 @@
+/* ============================================================
+   css/polish.css — طبقة «الرونة» الداخلية للوحة (v93)
+   ------------------------------------------------------------
+   شغل بس على الإحساس: شريط تقدم فوق أي طلب، ظهور متدرّج لعناصر
+   الشاشة لما تفتح، رفع خفيف للكروت والأزرار، وخط تمرير ناعم للصفوف.
+   • مقسّس بالكامل على اللوحة (بيبدأ من .app-shell) فما بيلمسش شاشة
+     الدخول ولا الطبقة ثلاثية الأبعاد ولا قواعد الطباعة.
+   • مفيش backdrop-filter ولا filter: blur — كارت الشاشة Intel HD 520.
+   • كل حركة بتتقفل مع prefers-reduced-motion.
+   ============================================================ */
+
+:is(.app-shell, .modal-back) { --um-ease: cubic-bezier(.22, .75, .25, 1); --um-dur: .42s; }
+
+/* ---------- 1) شريط تقدم علوي لأي طلب شبكة (fetch في api.js / dl.js) ---------- */
+body.is-fetching::after {
+  content: ''; position: fixed; top: 0; inset-inline: 0; height: 2px; z-index: 400;
+  background-image: linear-gradient(90deg, transparent, var(--primary) 22%, var(--teal) 55%, transparent);
+  background-size: 42% 100%; background-repeat: no-repeat;
+  animation: umRace 1.05s linear infinite;
+}
+@keyframes umRace { from { background-position: -46% 0; } to { background-position: 150% 0; } }
+
+/* ---------- 2) دخول متدرّج لعناصر الشاشة لما تفتح (بيضيفه js/polish.js) ---------- */
+.screen.um-enter > * { animation: umRise var(--um-dur) var(--um-ease) both; }
+.screen.um-enter > *:nth-child(1) { animation-delay: .00s; }
+.screen.um-enter > *:nth-child(2) { animation-delay: .05s; }
+.screen.um-enter > *:nth-child(3) { animation-delay: .10s; }
+.screen.um-enter > *:nth-child(4) { animation-delay: .15s; }
+.screen.um-enter > *:nth-child(5) { animation-delay: .20s; }
+.screen.um-enter > *:nth-child(6) { animation-delay: .24s; }
+.screen.um-enter > *:nth-child(n+7) { animation-delay: .28s; }
+@keyframes umRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 3) كروت: رفع خفيف + حد مضيء (جوه الشاشات بس، مش المودالات) ---------- */
+.screen .card, .screen .kpi {
+  transition: transform .2s var(--um-ease), box-shadow .2s var(--um-ease), border-color .2s var(--um-ease);
+}
+.screen .card:hover, .screen .kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(2, 12, 30, .14);
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+}
+.screen .card:hover .ic-box { transform: scale(1.06) rotate(-3deg); }
+.ic-box { transition: transform .24s var(--um-ease); }
+
+/* ---------- 4) أزرار: رفع بسيط + لمعة عند الفوكس ---------- */
+.btn:not(:disabled):not(.disabled):hover { transform: translateY(-1px); }
+.btn:not(:disabled):not(.disabled):active { transform: translateY(0) scale(.97); }
+.btn { transition: .16s, box-shadow .2s var(--um-ease), transform .14s var(--um-ease); }
+.btn-primary:not(:disabled):hover { box-shadow: 0 10px 22px rgba(37, 99, 235, .38); }
+.btn-ghost:not(.disabled):hover { box-shadow: 0 6px 16px rgba(2, 12, 30, .10); }
+
+/* ---------- 5) السايدبار: انزلاق داخلي + علامة على العنصر النشط ---------- */
+.nav-item { position: relative; transition: .16s, transform .18s var(--um-ease), box-shadow .2s var(--um-ease); }
+.nav-item:hover { transform: translateX(-3px); }
+[dir="rtl"] .nav-item:hover { transform: translateX(3px); }
+.nav-item.active::before {
+  content: ''; position: absolute; inset-block: 9px; inset-inline-start: 0; width: 3px;
+  border-radius: 99px; background: linear-gradient(180deg, var(--primary), var(--teal));
+  animation: umGrow .3s var(--um-ease) both;
+}
+@keyframes umGrow { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- 6) جداول: شريط لون على الصف المتحكم فيه + ظهور الصفوف الجديدة ---------- */
+.tbl tbody tr { position: relative; }
+.tbl tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--primary) 62%, transparent); }
+[dir="rtl"] .tbl tbody tr:hover td:first-child { box-shadow: inset -3px 0 0 color-mix(in srgb, var(--primary) 62%, transparent); }
+.tbl tbody tr { animation: umRow .26s var(--um-ease) both; }
+@keyframes umRow { from { opacity: 0; } to { opacity: 1; } }
+.tbl tbody tr:hover { transform: translateZ(0); }
+
+/* ---------- 7) مؤشرات الأشرطة: الملء بيبدأ من صفر لما الشاشة تفتح (js) ---------- */
+.bar > i, .bars .b .col { transition: width .7s var(--um-ease), height .7s var(--um-ease); }
+
+/* ---------- 8) أيقونات التبديل/الفلاتر: نبضة لما تتغير ---------- */
+.chip.active, .seg-btn.active { animation: umPop .26s var(--um-ease) both; }
+@keyframes umPop { from { transform: scale(.92); } to { transform: none; } }
+
+/* ---------- 9) فوكس واضح وموحّد (ولوحة مفاتيح) ---------- */
+:is(.app-shell, .modal-back) :focus-visible { outline: 2px solid color-mix(in srgb, var(--primary) 78%, #fff); outline-offset: 2px; }
+:is(.app-shell, .modal-back) .btn:focus-visible, :is(.app-shell, .modal-back) .nav-item:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+
+/* ---------- 10) تمرير ناعم للأعمدة الداخلية ---------- */
+.tbl-wrap, .modal-body, .side-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.tbl-wrap::-webkit-scrollbar, .modal-body::-webkit-scrollbar { height: 9px; width: 9px; }
+.tbl-wrap::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb {
+  background: var(--border-strong); border-radius: 99px; }
+.tbl-wrap::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 11) تقليل الحركة: كل حاجة ساكنة ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .screen.um-enter > *, .tbl tbody tr, .chip.active, .seg-btn.active, .nav-item.active::before { animation: none; }
+  .screen .card:hover, .screen .kpi:hover, .btn:not(:disabled):hover, .nav-item:hover,
+  .screen .card:hover .ic-box { transform: none; }
+  .bar > i, .bars .b .col, .card, .kpi, .btn, .nav-item, .ic-box { transition-duration: .01ms; }
+}
+
+/* ---------- 13) الأيقونات الموحّدة (sprite um-*) ----------
+   كل أيقونات اللوحة والدخول SVG من نفس الـ sprite في أول index.html.
+   الأساس: الأيقونة بياخد حجمه من font-size حته (1.12em) — فالأيقونة
+   في الزرار 13px وفي الـ h3 بـ 18px من غير ما نحدد كل مكان لوحده.
+   stroke=currentColor فأي كلاس لون (.ic-blue / .badge / .hint.ok) بيلوّنها. */
+.ic {
+  width: 1.12em; height: 1.12em; flex: 0 0 auto; display: inline-block;
+  vertical-align: -.22em; fill: none; stroke: currentColor;
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+/* اللي ليه صندوق بمقاس ثابت: بنثبّت الأيقونة جواه بالبيكسل */
+.nav-item .ic { width: 19px; height: 19px; }
+.icon-btn .ic { width: 18px; height: 18px; }
+.kpi .ic-box .ic { width: 22px; height: 22px; stroke-width: 1.75; }
+.brand-logo .ic { width: 25px; height: 25px; color: #fff; stroke-width: 1.7; }
+.top-search .ic { width: 16px; height: 16px; }
+.sheet .mini-head .mi .ic { width: 15px; height: 15px; }
+.map-bus .ic { width: 23px; height: 23px; color: var(--teal); stroke-width: 1.6; }
+.input-wrap .suffix .ic { width: 16px; height: 16px; }
+.modal .x .ic, .toast .x .ic { width: 14px; height: 14px; }
+.role-card .ic { width: 19px; height: 19px; }
+.lx-cap .ic { width: 15px; height: 15px; }
+.lx-float .fl-ic .ic { width: 17px; height: 17px; }
+.lx-trust .badge .ic { width: 13px; height: 13px; }
+.lx-bus .ic { width: 19px; height: 19px; color: var(--teal); stroke-width: 1.7; }
+.lx-toggle .ic { width: 17px; height: 17px; }
+.lx-panel .input-wrap .suffix .ic { width: 15px; height: 15px; }
+.empty .ic { width: 34px; height: 34px; stroke-width: 1.4; opacity: .6; margin-bottom: 8px; }
+.tbl-empty .ic { width: 20px; height: 20px; display: block; margin: 0 auto 6px; opacity: .5; }
+
+/* أيقونة عنوان الصفحة في التوب بار: حبة ملوّنة صغيرة قبل الاسم */
+.pt-ic {
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, var(--card)), color-mix(in srgb, var(--teal) 16%, var(--card)));
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border)); color: var(--primary);
+}
+.pt-ic .ic { width: 17px; height: 17px; }
+#page-ic { transition: none; }
+.topbar h2 { display: inline-flex; align-items: center; gap: 4px; }
+
+/* أيقونة حالة في التوست: بتتاخد مكان الإيموجي */
+.toast { align-items: flex-start; }
+.toast > .toast-ic { display: grid; place-items: center; width: 22px; height: 22px; flex: none; }
+.toast > .toast-ic .ic { width: 20px; height: 20px; stroke-width: 2.2; }
+.t-success .toast-ic { color: #6ee7b7; } .t-error .toast-ic { color: #fda4af; }
+.t-warn .toast-ic { color: #fcd34d; }   .t-info .toast-ic { color: #bae6fd; }
+
+/* أيقونة أول سطر في أي بطاقة/عنوان: مسافة ثابتة من النص بدل سبيس عشوائي */
+.card-head h3 .ic, .split-head h3 .ic, .modal-head h4 .ic, .btn .ic, .chip .ic { margin-inline-end: 1px; }
+.btn .ic { vertical-align: -.24em; }
+.feed-item > span:first-child { display: grid; place-items: center; width: 26px; height: 26px; flex: none; }
+.feed-item > span:first-child .ic { width: 17px; height: 17px; color: var(--text-2); }
+
+/* لما الأيقونة تتغيّر (تبديل الثيم / أيقونة الصفحة) بنفختة خفيفة */
+.ic-anim { animation: umIco .3s var(--um-ease) both; }
+@keyframes umIco { from { opacity: 0; transform: scale(.82) rotate(-8deg); } to { opacity: 1; transform: none; } }
+
+/* ---------- 15) التوب بار: بيلتّف على سطرين بدل ما يفرّط عرض الصفحة ----------
+   قبل كده كان اللف ده موجود في شريطة الموبايل بس (≤860)، فالعرض بين 860 و1100
+   كان اللوحة بتتفرّط لـ 1250px+ ويطلع سكرول أفقي. العنوان nowrap — فبنخلّيه
+   يتمطّ بالـ ellipsis لو السطر الواحد ضيّق، وبنمنع الأزرار والشارات إنها تتسكرش. */
+.topbar { flex-wrap: wrap; row-gap: 10px; }
+.topbar h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.topbar .icon-btn, .topbar .badge, .topbar .date, .topbar .pt-ic { flex: none; }
+.top-search { min-width: 180px; }
+
+/* ---------- 14) الطباعة: الأيقونات سواد صافي من غير تلوين ---------- */
+@media print {
+  .ic { stroke: #0f172a !important; }
+}
+
+/* ---------- 12) الطباعة: مفيش حاجات متحركة ---------- */
+@media print {
+  body.is-fetching::after { display: none; }
+  .screen .card:hover, .screen .kpi:hover { transform: none; box-shadow: none; }
+}
+
+/* ---------- 16) شبكات الكروت: منع الأعمدة إنها تتوسّع فوق الحاوية ----------
+   أعمدة الـ grid بـ 1fr ليها min-width:auto افتراضيًا — يعني أي محتوى عريض جوّه
+   كارت (لينك API طويل، input بـ size افتراضي، جدول) بيجبر العمدة تكبر ويتعدّى
+   عرض الحاوية ويطلع سكرول أفقي في اللوحة (وفي RTL بيفيض على الشمال). بنصفّر
+   الحد الأدنى لكل أبناء الشبكة، وبنتأكد إن اللينكات والحقول الطويلة بتمعس/تلتف
+   بدل ما تفرّط الصف. */
+:is(.app-shell, .modal-back) .grid > *, :is(.app-shell, .modal-back) .g2 > *, :is(.app-shell, .modal-back) .g3 > *,
+:is(.app-shell, .modal-back) .g4 > *, :is(.app-shell, .modal-back) .split > * { min-width: 0; }
+:is(.app-shell, .modal-back) .field .input, :is(.app-shell, .modal-back) .field select, :is(.app-shell, .modal-back) .field textarea { width: 100%; min-width: 0; }
+:is(.app-shell, .modal-back) .stu-bar .select { flex: 0 0 auto; width: auto; min-width: 148px; }
+#api-base { text-overflow: ellipsis; }
+:is(.app-shell, .modal-back) .tbl-wrap { min-width: 0; overflow-x: auto; }
+:is(.app-shell, .modal-back) .field { min-width: 0; }
+:is(.app-shell, .modal-back) .chip, :is(.app-shell, .modal-back) .badge { max-width: 100%; }
+:is(.app-shell, .modal-back) .dim.en, :is(.app-shell, .modal-back) .en.url { overflow-wrap: anywhere; }
+
+/* ---------- 17) شريط البحث داخل الجداول (الطلبة/الحسابات) ----------
+   مكان إيموجي 🔍 اللي كان جوّه الـ placeholder بقى أيقونة SVG من نفس الـ sprite،
+   والأيقونة دي مش بتعيش في placeholder — فلفّينا الحقل في .input-wrap وحطيناها كـ
+   .suffix. القاعدة دي بتخلّي اللفّة دي تاخد مكان الحقل القديم في الفليكس بالظبط. */
+.stu-bar .input-wrap { flex: 1; min-width: 240px; }
+.stu-bar .input-wrap .input { width: 100%; }
+.stu-bar .input-wrap .suffix { pointer-events: none; }
+.stu-bar .input-wrap .input:focus-visible + .suffix { color: var(--primary); }
+
+/* ---------- 18) الإقلاع وفيه جلسة: اللوحة تت رسم الأول، واللوجن ما يلمعش ----------
+   الـ HTML الافتراضي بيُرسم وصفحة الدخول ظاهرة و#app-view عليها hidden، وapp.js
+   بيقلب الوضع بعد DOMContentLoaded — فالريفريش كان بيعرض اللوجن ثانية ويرجع.
+   سكريبت الـ head بيحط html.um-boot قبل أول رسمة لما يكون فيه um-token، والقواعد
+   دي تعكس الوضع فورًا. بنستخدم !important لأن theme.css فيه [hidden]{display:none
+   !important}، وبنخبّي محتوى الشاشات مؤقتًا (opacity، مش display — فمفيش قفزة
+   في التخطيط) عشان init لسه ما فتحش الشاشة المحفوظة. */
+html.um-boot #login-view { display: none; }
+html.um-boot #app-view[hidden] { display: grid !important; }
+html.um-boot #app-view .screen { opacity: 0; }
+html.um-boot .topbar h2 { opacity: 0; }
+html.um-boot #app-view .screen.um-enter > * { animation: none; }
+
+/* ---------- 19) توحيد لغة اللوحة مع بطاقة الدخول (بلا أي blur) ----------
+   بطاقة الدخول بتاخد شكلها من 3 حاجات بس: ظل بطبقات، خط رفيع متدرّج، وتوهّج
+   ملوّن بـ color-mix. بنجيب نفس اللغة للعناصر الأساسية في اللوحة. الـ blur
+   اللي كان على .topbar اتشال لأنه فوق خلفية مصمتة (var(--card)) — يعني ملوش أي
+   أثر بصري، كانت بتكلف إعادة حساب على Intel HD 520 مع كل سكرول وكل تغيير حالة.
+   كل القواعد دي gradients وbox-shadow بس — مفيش filter ولا backdrop-filter. */
+
+/* 1) التوب بار: شيل الـ blur + خط سفلي متدرّج زي شريط البطاقة فوق */
+.topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.topbar::after {
+  content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 34%, transparent) 24%,
+              color-mix(in srgb, var(--cyan) 48%, transparent) 52%, color-mix(in srgb, var(--teal) 34%, transparent) 76%, transparent);
+  pointer-events: none;
+}
+
+/* 2) الكروت والمودالات: نفس ظل البطاقة بطبقاته + لمعة علوية من جوه */
+.screen .card:not(:hover) {
+  box-shadow: var(--shadow), 0 14px 30px -22px rgba(2, 8, 23, .30), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+[data-theme="dark"] .screen .card:not(:hover) {
+  box-shadow: var(--shadow), 0 16px 34px -20px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.modal { box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .5); }
+[data-theme="dark"] .modal { box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .07); }
+
+/* 3) أيقونات الـ KPI: توهّج بلون اللوحة نفسها (currentColor) — بلا فلاتر */
+.kpi .ic-box {
+  transition: box-shadow .18s ease;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent),
+              0 8px 18px -10px color-mix(in srgb, currentColor 55%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.kpi:hover .ic-box {
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent),
+              0 12px 24px -10px color-mix(in srgb, currentColor 65%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+
+/* 4) السايدبار: نور من فوق وتحت بدل اللون المسطّح — نفس لغة خلفية الدخول.
+   بنستخدم background-image بس، فاللون الأصلي (--sidebar-bg) يفضل أساس الطبقات */
+.sidebar {
+  background-image:
+    radial-gradient(120% 46% at 22% -6%, color-mix(in srgb, var(--cyan) 20%, transparent), transparent 58%),
+    radial-gradient(110% 40% at 86% 104%, color-mix(in srgb, var(--teal) 14%, transparent), transparent 60%);
+}
+
+@media print {
+  .topbar::after { display: none; }
+  .screen .card:not(:hover), .modal, .kpi .ic-box { box-shadow: none; }
+  .sidebar { background-image: none; }
+}
+
+/* ---------- 20) قراءة أحسن من جوه: تباين + مقاس الخط + محاذاة الأرقام ----------
+   ماسح الشاشات لقى 50–68 عنصر في الشاشة الواحدة تحت حد WCAG AA (4.5:1)، وكلها
+   نص ثانوي: .dim و .sub و .note و .en ورؤوس الجداول والشارات. السبب توكن واحد:
+   --text-3 = #94a3b8 على الأبيض = 2.56:1. كمان 35 قاعدة خطها أقل من 12px (لحد
+   10px) — والخط العربي محتاج 11.5px على الأقل عشان ما يركبش فوق بعضه.
+   كل القواعد محصورة جوّه :is(.app-shell, .modal-back) عشان صفحة الدخول ما تلمسهاش، لأنها بتستخدم
+   --text-3 على الخلفية الكحلية فتغميقه كان هيضرها. */
+
+/* 1) إعادة تعريف التوكنات جوّه اللوحة بس:
+   لايت  #5b6b81 = 5.43:1 على #fff و5.06 على --inset
+   دارك  #92a2b8 = 6.36:1 على --card (كان #64748b = 3.47:1)
+   سايدبار دارك = 8.7:1 على الخلفية (كان #71829c = 4.9:1) */
+:is(.app-shell, .modal-back) { --text-3: #5b6b81; }
+[data-theme="dark"] :is(.app-shell, .modal-back) { --text-3: #92a2b8; --sidebar-text: #9fb0c6; }
+
+/* 2) أحبار الشارات: خلفية الـ soft زي ما هي، والحبر يعدي 4.5:1
+   أخضر 4.57 | أحمر 5.30 | عنبري 5.32 | تركوازي 4.86 | بنفسجي 5.98 | أزرق 5.67
+   في الدارك الألوان الفاتحة على الكحلي عالية التباين أصلًا، فبنسيبها زي ما هي */
+:root {
+  --ink-green: #15803d; --ink-red: #b91c1c; --ink-amber: #8a5a08;
+  --ink-teal: #0f766e; --ink-purple: #6d28d9; --ink-blue: #1d4ed8;
+}
+[data-theme="dark"] {
+  --ink-green: #4ade80; --ink-red: #f87171; --ink-amber: #fbbf24;
+  --ink-teal: #2dd4bf; --ink-purple: #a78bfa; --ink-blue: #60a5fa;
+}
+:is(.app-shell, .modal-back) .b-green { color: var(--ink-green); }
+:is(.app-shell, .modal-back) .b-red { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .b-amber { color: var(--ink-amber); }
+:is(.app-shell, .modal-back) .b-teal { color: var(--ink-teal); }
+:is(.app-shell, .modal-back) .b-purple { color: var(--ink-purple); }
+:is(.app-shell, .modal-back) .b-blue { color: var(--ink-blue); }
+:is(.app-shell, .modal-back) .b-gray { color: var(--text-2); }
+
+/* 3) زرار الـ teal: أبيض على #0d9488 كان 3.74:1، وفي الدارك أبيض على #2dd4bf
+   = 1.86:1 (شبه مختفي). غامق في اللايت، وفاتح بحبر كحلي غامق في الدارك */
+:root { --teal-btn: #0f766e; --teal-btn-ink: #ffffff; }
+[data-theme="dark"] { --teal-btn: #2dd4bf; --teal-btn-ink: #04252a; }
+:is(.app-shell, .modal-back) .btn-teal { background: var(--teal-btn); color: var(--teal-btn-ink); }
+:is(.app-shell, .modal-back) .chip:hover { color: var(--primary-2); }
+
+/* 4) أرضية مقاس الخط: مفيش نص في اللوحة تحت 11.5px، والميكرو لايبلات 12px */
+:is(.app-shell, .modal-back) .nav-badge, :is(.app-shell, .modal-back) .heat, :is(.app-shell, .modal-back) .map-bus span,
+:is(.app-shell, .modal-back) .qr-count, :is(.app-shell, .modal-back) .sheet .fl, :is(.app-shell, .modal-back) .stop-card .t,
+:is(.app-shell, .modal-back) .stop-card .mv button, :is(.app-shell, .modal-back) .shot figcaption .badge { font-size: 11.5px; }
+:is(.app-shell, .modal-back) .kv span, :is(.app-shell, .modal-back) .bars .b .l, :is(.app-shell, .modal-back) .bars .b .v,
+:is(.app-shell, .modal-back) .page-bar .dim, :is(.app-shell, .modal-back) .dl-bar .note, :is(.app-shell, .modal-back) .hint,
+:is(.app-shell, .modal-back) .shot figcaption .dim { font-size: 12px; }
+:is(.app-shell, .modal-back) .tbl th { font-size: 12px; color: var(--text-2); }
+
+/* 5) أرقام نفس العمود تتراص (Cairo حروفه مختلفة العرض افتراضيًا) */
+:is(.app-shell, .modal-back) .tbl td, :is(.app-shell, .modal-back) .kpi .val, :is(.app-shell, .modal-back) .bars .b .v,
+:is(.app-shell, .modal-back) .num, :is(.app-shell, .modal-back) .heat { font-variant-numeric: tabular-nums; }
+
+/* ---------- 21) بقية النصوص الملونة اللي تحت 4.5:1 ----------
+   نفس أحبار بند 20 بس على النصوص مش الشارات: .up/.down في سطر الـ KPI،
+   وروابط الجدول الملونة، وكارت الاقتراح. في الدارك التوكنات بترجع للألوان
+   الفاتحة اللي أصلاً بتعدي 7:1 على الخلفية الكحلية. */
+:is(.app-shell, .modal-back) .up { color: var(--ink-green); }
+:is(.app-shell, .modal-back) .down { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .tlink.teal { color: var(--ink-teal); }
+:is(.app-shell, .modal-back) .tlink.amber { color: var(--ink-amber); }
+:is(.app-shell, .modal-back) .tlink.red { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .tlink { color: var(--ink-blue); }
+:is(.app-shell, .modal-back) .suggest {
+  color: var(--ink-blue);
+  background: color-mix(in srgb, var(--ink-blue) 9%, transparent);
+}
+
+/* ---------- 22) باقي النصوص الملونة اللي تحت 4.5:1 ----------
+   بند 20 و21 خلّصوا الشارات والروابط، يفضل النصوص اللي بتستخدم --amber
+   و--teal و--green و--red الخام مباشرة: سطر الرحلة المتأخرة في الجدول، رسائل
+   الحقول (ok/err/warn)، شاشات الموبايل، وشارة الدور. نفس الأحبار الأغمق
+   بالظبط، والأيقونات سيبتها بألوانها الفاتحة لأنها رسم مش نص مقروء. */
+:is(.app-shell, .modal-back) .tbl tr.row-late td { color: var(--ink-amber); }
+:is(.app-shell, .modal-back) .hint.ok { color: var(--ink-green); }
+:is(.app-shell, .modal-back) .hint.err { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .hint.warn { color: var(--ink-amber); }
+:is(.app-shell, .modal-back) .adm-warn { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .dl-bar.busy::after { color: var(--ink-teal); }
+:is(.app-shell, .modal-back) #role-chip.ro { color: var(--ink-teal); }
+:is(.app-shell, .modal-back) .sheet .fi.ok { color: var(--ink-green); }
+:is(.app-shell, .modal-back) .sheet .fi.err { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .sheet .warn-big { color: var(--ink-red); }
+:is(.app-shell, .modal-back) .sheet .row-chip.bad { color: var(--ink-red); }
+:is(.app-shell, .modal-back) #save-order.dirty { background: var(--ink-amber); border-color: var(--ink-amber); }
+
+/* رؤوس الأعمدة تاخد وزن أعلى من جسم الجدول بوضوح، والصف المظلل يفضل مقروء */
+:is(.app-shell, .modal-back) .tbl thead th { color: var(--text-2); }
+
+/* ---------- 23) آخر رقمين صغيرين في اللوحة ----------
+   أرقام المحطات على الخريطة المصغرة (المفاتيح ١..٦) كانت 11px فوق قرص
+   ملوّن — آخر موضع في اللوحة تحت أرضية الـ 11.5px. */
+:is(.app-shell, .modal-back) .stop-card .n { font-size: 11.5px; }
+
+/* ---------- 24) العناصر المحشوّة بلون: النص الأبيض فوقها كان بيسقط AA ----------
+   القاعدة السابقة كلها اشتغلت على «نص فوق خلفية فاتحة». دي الحالة العكسية:
+   نص أبيض فوق حشو ملوّن مصمت. في اللايت اللون الفاتح (teal/amber/green) بيعطي
+   3.2–3.7، وفي الدارك صار أسوأ لأن نفس التوكن بيطغّى (#3b82f6 = 3.68 و
+   #f87171 = 2.4). الحل توكنز مزدوجة: --fill-* = اللون اللي ينفع يتحط عليه
+   --on-fill. في اللايت الحشو بيتغمّق والنص أبيض (5.0–7.1)، وفي الدارك الحشو
+   بيطغّى والنص شبه أسود (4.4–9.8). زرار الـ primary استثناء: الحشو فيه gradiente
+   فبينعمّق في الثيمين والنص يفضل أبيض (أدنى نقطة 5.17). */
+:root {
+  --on-fill: #ffffff; --btn-ink: #ffffff;
+  --fill-blue: #2563eb; --fill-teal: #0f766e; --fill-amber: #8a5a08;
+  --fill-green: #15803d; --fill-red: #b91c1c; --fill-purple: #6d28d9;
+  --btn-grad: linear-gradient(90deg, #1e40af, #2563eb 60%, #0369a1);
+}
+[data-theme="dark"] :is(.app-shell, .modal-back) {
+  --on-fill: #04121f;
+  --fill-blue: #3b82f6; --fill-teal: #2dd4bf; --fill-amber: #fbbf24;
+  --fill-green: #4ade80; --fill-red: #f87171; --fill-purple: #a78bfa;
+}
+
+/* شارات الساييدبار + شرائح الفلترة + أرقام المحطات + عدّاد الـ QR */
+:is(.app-shell, .modal-back) .nav-badge.teal { background: var(--fill-teal); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .nav-badge.blue { background: var(--fill-blue); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .chip.active { background: var(--fill-blue); border-color: var(--fill-blue); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .stop-card .n { background: var(--fill-blue); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .stop-card.here .n { background: var(--fill-teal); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .qr-count { background: var(--fill-blue); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .qr-count.warn { background: var(--fill-amber); color: var(--on-fill); }
+:is(.app-shell, .modal-back) #save-order.dirty { background: var(--fill-amber); border-color: var(--fill-amber); color: var(--on-fill); }
+
+/* الأزرار المحشوّة: primary/pdf بتعمّق التدرّج، danger وpurple بيلوّنها توكن */
+:is(.app-shell, .modal-back) .btn-primary, :is(.app-shell, .modal-back) .dl-bar .btn.pdf { background: var(--btn-grad); color: var(--btn-ink); }
+:is(.app-shell, .modal-back) .btn-danger { background: var(--fill-red); color: var(--on-fill); }
+:is(.app-shell, .modal-back) .btn-teal { background: var(--fill-teal); color: var(--on-fill); }
+
+@media print {
+  :is(.app-shell, .modal-back) .nav-badge, :is(.app-shell, .modal-back) .chip.active, :is(.app-shell, .modal-back) .stop-card .n,
+  :is(.app-shell, .modal-back) .qr-count, :is(.app-shell, .modal-back) #save-order.dirty { background: #fff; color: #000; }
+}
+
+/* ---------- 25) شيل شاشة الموبايل + منع الفيض الأفقي على العروض الضيقة ----------
+   شاشة «تطبيق الموبايل» (section + nav + modal-shot + منطق المعرض في app.js + أرقام
+   الـ KPI بتاعتها في api.js) اتشالت بطلب عمر. وبعدها ظهر فيض أفقي تحت 640px في 3
+   أماكن — منها الـ heatmap اللي اتأثّرت بأرضية الخط (خلايا .hl بقت أوسع فالشبكة
+   44px + 8 أعمدة بقت أطول من الكارت بـ 3px). القواعد دي كلها جوّه media query
+   عشان عقد الـ 900px والديسكتوب ما يتغيروش. */
+@media (max-width: 640px) {
+  /* أيام الأسبوع في الجدول: شريط يتمرّر أفقيًا بدل ما يوسّع الصفحة */
+  :is(.app-shell, .modal-back) .seg { display: flex; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  :is(.app-shell, .modal-back) .seg button { flex: 0 0 auto; padding: 6px 12px; }
+  /* شريط أدوات الأسطول: الأزرار تنزل سطر بدل ما تطلع بره الكارت */
+  :is(.app-shell, .modal-back) .stat-strip > div { flex-wrap: wrap; max-width: 100%; row-gap: 8px; }
+  :is(.app-shell, .modal-back) .stat-strip .btn { flex: 0 1 auto; }
+  /* خريطة الحرارة: الأعمدة تتقلّص بدل ما تفرض min-content */
+  :is(.app-shell, .modal-back) .heat { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 100%; }
+  :is(.app-shell, .modal-back) .heat .hl { min-width: 0; }
+}
+
+/* ============================================================
+   26) لمسة نهائية (v108) — إيقاع أوضح، لون أهدى، وتفاصيل أنضف
+   ------------------------------------------------------------
+   الطبقة دي بتكمل polish.css من غير ما تلمس شاشة الدخول:
+   • توكنز أنعم للحدود والظلال داخل اللوحة فقط.
+   • خلفية اللوحة بلمسة لون خفيفة بدل الرمادي المسطّح.
+   • السايدبار والتوب بار والكروت والجداول والرسوم بإيقاع واحد.
+   • استجابة أدق للشاشات المتوسطة (861–1180) والموبايل.
+   كل القواعد إما scoped على .app-shell/.modal-back أو ميديا كويري.
+   ============================================================ */
+
+/* ---------- 26.1) توكنز اللوحة: حدود أهدى وظلال أعمق بهدوء ---------- */
+:where(.app-shell, .modal-back) {
+  --radius: 16px;
+  --radius-sm: 10px;
+  --border: #e3eaf3;
+  --border-strong: #ced9e7;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px -18px rgba(15, 23, 42, .22);
+  --shadow-lg: 0 22px 60px -22px rgba(2, 12, 30, .45);
+}
+[data-theme="dark"] :where(.app-shell, .modal-back) {
+  --border: #1d334e;
+  --border-strong: #2b4768;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 14px 34px -18px rgba(0, 0, 0, .65);
+  --shadow-lg: 0 26px 70px -24px rgba(0, 0, 0, .8);
+}
+
+/* ---------- 26.2) خلفية اللوحة: تدرّج بسيط بدل اللون المسطّح ---------- */
+body:has(#app-view:not([hidden])) {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 520px at 100% -12%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 62%),
+    radial-gradient(900px 480px at -8% 108%, color-mix(in srgb, var(--teal) 6%, transparent), transparent 60%);
+  background-repeat: no-repeat;
+}
+[data-theme="dark"] body:has(#app-view:not([hidden])) {
+  background-image:
+    radial-gradient(1200px 520px at 100% -12%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 62%),
+    radial-gradient(900px 480px at -8% 108%, color-mix(in srgb, var(--teal) 10%, transparent), transparent 60%);
+}
+
+/* ---------- 26.3) السايدبار: علامة ثابتة، عناصر أهدى، وفاصل واضح ---------- */
+.app-shell .sidebar {
+  padding: 18px 12px 14px;
+  gap: 2px;
+  border-inline-end: 1px solid rgba(255, 255, 255, .07);
+}
+.app-shell .sidebar .brand-row {
+  padding: 4px 10px 16px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.app-shell .brand-logo {
+  animation: none;                 /* شعار اللوحة ثابت — حركة الدخول مش مكانها هنا */
+  width: 44px; height: 44px;
+  border-radius: 13px;
+}
+.app-shell .brand-name { font-size: 18px; letter-spacing: -.2px; }
+.app-shell .brand-sub { font-size: 11px; opacity: .72; }
+.app-shell .nav-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  gap: 10px;
+  font-weight: 700;
+}
+.app-shell .nav-item .ic { opacity: .82; }
+.app-shell .nav-item:hover { background: rgba(255, 255, 255, .075); }
+.app-shell .nav-item:hover .ic, .app-shell .nav-item.active .ic { opacity: 1; }
+.app-shell .nav-item.active {
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, .8), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.app-shell .nav-item.active::before { inset-block: 10px; width: 3px; }
+.app-shell .nav-badge { padding: 2px 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.app-shell .sidebar-user {
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .04));
+  border-color: rgba(255, 255, 255, .12);
+}
+
+/* ---------- 26.4) التوب بار: ارتفاع أوضح وأزرار مجموعة كوحدة ---------- */
+.app-shell .topbar { padding: 13px 26px; gap: 14px; }
+.app-shell .topbar h2 { font-size: 18px; }
+.app-shell .topbar .date {
+  font-size: 11.5px; padding: 5px 11px; border-radius: 99px;
+  background: var(--inset); border: 1px solid var(--border);
+}
+.app-shell .top-search { max-width: 380px; }
+.app-shell .top-search input { height: 40px; border-radius: 12px; background: var(--card-2); }
+.app-shell .top-search input:focus { background: var(--card); }
+.app-shell .icon-btn {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--card-2); border-color: transparent;
+}
+.app-shell .icon-btn:hover {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  box-shadow: 0 6px 16px -8px var(--ring);
+}
+.app-shell .icon-btn .dot { border-color: var(--card-2); }
+
+/* ---------- 26.5) عنوان الشاشة: خط تمييز قصير وإيقاع موحّد ---------- */
+.app-shell .screen { padding: 24px 28px 72px; }
+.app-shell .split-head {
+  position: relative;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .split-head::after {
+  content: ''; position: absolute; inset-inline-start: 0; bottom: -1px;
+  width: 64px; height: 2px; border-radius: 99px;
+  background: linear-gradient(90deg, var(--primary), var(--teal));
+}
+.app-shell .split-head h3 { font-size: 19px; }
+.app-shell :is(.split-head, .card-head) h3 .ic {
+  width: 26px; height: 26px; padding: 5px; border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  color: var(--primary); margin-inline-end: 2px;
+}
+
+/* ---------- 26.6) الكروت والـ KPI: حشو أوسع وأرقام أوضح ---------- */
+.app-shell .card { padding: 20px 22px; }
+.app-shell .card-head { margin-bottom: 15px; }
+.app-shell .card-head h3 { font-size: 14.5px; }
+.app-shell .card.kpi .val { font-size: 32px; letter-spacing: -.6px; }
+.app-shell .card.kpi .lbl { font-size: 12.5px; }
+.app-shell .card.kpi .ic-box { width: 44px; height: 44px; border-radius: 13px; margin-bottom: 12px; }
+
+/* ---------- 26.7) أزرار وحقول وشرائح: مقاسات متسقة ---------- */
+.app-shell .btn { border-radius: 12px; }
+.app-shell .btn-sm { border-radius: 9px; }
+.app-shell .btn-ghost { background: var(--card-2); }
+.app-shell .btn-ghost:hover { background: var(--card); }
+.app-shell .input, .app-shell .select { min-height: 42px; border-radius: 12px; }
+.app-shell .field > label { font-size: 12px; }
+.app-shell .seg { padding: 4px; border-radius: 12px; }
+.app-shell .seg button { border-radius: 9px; padding: 6px 14px; }
+.app-shell .seg button.active { box-shadow: 0 3px 10px -4px rgba(15, 23, 42, .25); }
+/* شريط أيام الأسبوع: شبكة أعمدة متساوية بدل السطر الواحد اللي كان بيطلع
+   بره الكارت في العمود الضيّق (2fr/1fr). القرار على عرض الكارت نفسه
+   (container query) مش على عرض الشاشة: كارت ضيّق = صفّين 4+3، كارت واسع =
+   صف واحد 7 أعمدة. تحت 640px سايبين سكرول الموبايل الأفقي زي ما هو. */
+@media (min-width: 641px) {
+  .app-shell .card:has(> #days-strip) { container-type: inline-size; }
+  .app-shell #days-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px;
+    overflow-x: visible;
+  }
+  .app-shell #days-strip button {
+    min-width: 0; padding: 6px 4px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  @container (max-width: 450px) {
+    .app-shell #days-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+}
+.app-shell .badge { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
+.app-shell .b-gray { box-shadow: none; }
+
+/* ---------- 26.8) الجداول: رؤوس أهدى وصفوف أسهل في التتبع ---------- */
+.app-shell .tbl thead th { background: var(--card-2); padding: 11px 14px; }
+.app-shell .tbl td { padding: 12px 14px; }
+.app-shell .tbl tbody tr:nth-child(even):not(.row-here):not(.row-danger):not(.flash) {
+  background: color-mix(in srgb, var(--inset) 45%, var(--card));
+}
+.app-shell .tbl tbody tr:hover { background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+
+/* ---------- 26.9) feeds + رسوم + خريطة حرارة ---------- */
+.app-shell .alert-row {
+  padding: 13px 10px; margin: 0 -10px; border-radius: 10px;
+  border-bottom-color: color-mix(in srgb, var(--border) 72%, transparent);
+  transition: background .16s;
+}
+.app-shell .feed-item {
+  padding: 12px 8px; margin: 0 -8px; border-radius: 10px;
+  border-bottom-color: color-mix(in srgb, var(--border) 72%, transparent);
+  transition: background .16s;
+}
+.app-shell .alert-row:hover, .app-shell .feed-item:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
+.app-shell .bars .b .col {
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 68%, #fff), var(--primary));
+  box-shadow: 0 6px 14px -10px var(--primary);
+}
+.app-shell .bars .b .col.peak {
+  background: linear-gradient(180deg, #fcd34d, var(--amber));
+  box-shadow: 0 6px 14px -10px var(--amber);
+}
+.app-shell .bars .b .col.ghost { background: var(--chart-track); box-shadow: none; }
+.app-shell .bars .b .col:hover { filter: brightness(1.06); }
+.app-shell .heat .c { border-radius: 6px; transition: transform .15s, box-shadow .15s; }
+.app-shell .heat .c:hover { transform: scale(1.08); box-shadow: 0 4px 10px -4px rgba(15, 23, 42, .35); }
+
+/* ---------- 26.10) المودالات والتوستات: نفس لغة الكروت ---------- */
+.modal-back { background: rgba(4, 11, 24, .6); }
+.modal { border-radius: 20px; }
+.modal-head { padding: 16px 22px; background: linear-gradient(180deg, var(--card-2), var(--card)); }
+.modal-foot { background: var(--card-2); }
+.toast { border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); }
+
+/* ---------- 26.11) استجابة: لاب توب صغير / تابلت / موبايل ---------- */
+@media (min-width: 861px) and (max-width: 1180px) {
+  .app-shell { grid-template-columns: 238px minmax(0, 1fr); }
+  .app-shell .sidebar { padding: 16px 10px 12px; }
+  .app-shell .nav-item { padding: 9px 11px; gap: 9px; font-size: 12.5px; }
+  .app-shell .screen { padding: 20px 20px 60px; }
+  .app-shell .topbar { padding: 12px 18px; gap: 10px; }
+  .app-shell .topbar .date { display: none; }
+  .app-shell .top-search { max-width: 280px; }
+  .foot-status { inset-inline-start: 238px; }
+}
+@media (max-width: 860px) {
+  .app-shell .screen { padding: 18px 14px 56px; }
+  .app-shell .topbar { padding: 11px 14px; gap: 9px; }
+  .app-shell .topbar .date { display: none; }
+  .app-shell .topbar h2 { font-size: 15.5px; }
+  .app-shell .sidebar { padding: 8px 10px; gap: 4px; border-inline-end: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .app-shell .sidebar, .app-shell .sidebar::-webkit-scrollbar { scrollbar-width: none; }
+  .app-shell .sidebar::-webkit-scrollbar { display: none; }
+  .app-shell .nav-item { padding: 8px 11px; gap: 7px; font-size: 12.5px; }
+  .app-shell .nav-item .ic { width: 17px; height: 17px; }
+  .app-shell .card { padding: 16px; }
+  .app-shell .split-head { padding-bottom: 10px; margin-bottom: 16px; }
+  .app-shell .split-head h3 { font-size: 17px; }
+  .app-shell .card.kpi .val { font-size: 28px; }
+}
+@media (max-width: 480px) {
+  .app-shell .screen { padding: 14px 12px 44px; }
+  .app-shell .grid { gap: 12px; }
+  .app-shell .card { padding: 14px; }
+  .app-shell .btn { padding: 9px 14px; }
+  .app-shell .top-search { max-width: none; flex-basis: 100%; order: 5; }
+  .app-shell .topbar .icon-btn { width: 36px; height: 36px; }
+}
+
+/* ---------- 26.12) الطباعة وتقليل الحركة ---------- */
+@media print {
+  .app-shell .split-head { border: none !important; padding-bottom: 0; }
+  .app-shell .split-head::after { display: none; }
+  .app-shell .card, .app-shell .modal { border-radius: 0; }
+  .app-shell .badge { box-shadow: none; }
+  .app-shell .bars .b .col { background: #2563eb !important; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .heat .c:hover, .app-shell .bars .b .col:hover { transform: none; filter: none; }
+}
+
+/* ---------- 26.13) رسائل التحقق: شيب صغير بلون الحالة بدل نص ملوّن سايح ----------
+   نفس الألوان الموجودة (أخضر/أحمر/كهرماني) بس بخلفية خفيفة وإطار وأيقونة،
+   فالنص بيبان كإشعار واضح تحت الحقل ومش بيتلخبط مع الـ hints العادية.
+   الشيب بيلوّن نفسه من currentColor فبيشتغل لايت/دارك من غير قواعد زيادة. */
+:is(.app-shell, .modal-back) .field > .hint.ok,
+:is(.app-shell, .modal-back) .field > .hint.err,
+:is(.app-shell, .modal-back) .field > .hint.warn,
+#login-view .field > .hint.ok,
+#login-view .field > .hint.err,
+#login-view .field > .hint.warn {
+  display: inline-flex; align-items: flex-start; gap: 7px;
+  align-self: flex-start; max-width: 100%;
+  margin: 1px 0 0; padding: 6px 10px 6px 9px;
+  border-radius: 10px; line-height: 1.45; font-weight: 700;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  background: color-mix(in srgb, currentColor 9%, var(--card));
+  overflow-wrap: anywhere;
+  animation: umHintIn .24s cubic-bezier(.22, .75, .25, 1) both;
+}
+.validation-copy { display: inline-flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; vertical-align: top; }
+.validation-primary { display: block; direction: rtl; text-align: right; }
+.validation-secondary { display: block; direction: ltr; text-align: left; font-size: 10px; line-height: 1.35; font-weight: 600; opacity: .8; }
+:is(.app-shell, .modal-back) .field > .hint > .ic,
+#login-view .field > .hint > .ic { width: 13px; height: 13px; flex: 0 0 auto; }
+
+/* أيقونة الحقل (صح/خطأ) بتاخد نفس لون الحالة وبتنبض خفيف لما تتغير */
+:is(.app-shell, .modal-back) .input-wrap .suffix.ok { color: var(--ink-green); animation: umSuffixPop .2s ease both; }
+:is(.app-shell, .modal-back) .input-wrap .suffix.err { color: var(--ink-red); animation: umSuffixPop .2s ease both; }
+:is(.app-shell, .modal-back) .input-wrap .suffix.warn { color: var(--ink-amber); }
+
+@keyframes umHintIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes umSuffixPop {
+  from { opacity: .45; transform: translateY(-50%) scale(.78); }
+  to   { opacity: 1;   transform: translateY(-50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.app-shell, .modal-back) .field > .hint, #login-view .field > .hint,
+  :is(.app-shell, .modal-back) .input-wrap .suffix { animation: none; }
+}
+
+/* ---------- 26.14) أزرار بشكل لينك ----------
+   الأزرار اللي بتعمل أكشن JS (زي «إكمال المواعيد» و«نسيت كلمة المرور») بقت
+   <button> بدل <a href="javascript:..."> — أنضف للـ a11y والكيبورد، وبتفضل
+   بشكل اللينك بالظبط. */
+.link-btn {
+  display: inline; font: inherit; font-weight: 700; color: var(--primary);
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  transition: color .18s, text-decoration-color .18s;
+}
+.link-btn:hover { color: var(--primary-2); text-decoration-color: currentColor; }
+.link-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 5px; }
+.link-btn:active { transform: translateY(.5px); }
+
+/* ============================================================
+   UniMove visual refresh — calm transport operations UI
+   CSS-only overrides; keeps the existing markup and interactions.
+   ============================================================ */
+:root {
+  --bg: #f3f6fa;
+  --bg-soft: #eaf0f6;
+  --card: #ffffff;
+  --card-2: #f8fafc;
+  --inset: #f1f5f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #152238;
+  --text-2: #52647a;
+  --text-3: #7d8da1;
+  --primary: #2563eb;
+  --primary-2: #1d4ed8;
+  --teal: #0f766e;
+  --teal-soft: #d9f3ee;
+  --grad: linear-gradient(135deg, #10243b, #163c58 58%, #126d70);
+  --grad-btn: linear-gradient(120deg, #1d4ed8, #2563eb);
+  --sidebar-bg: #10243b;
+  --sidebar-text: #a7b7c8;
+  --sidebar-item-active: linear-gradient(100deg, #1e6b78, #17576d);
+  --shadow: 0 2px 6px rgba(20, 42, 66, .04), 0 12px 30px -20px rgba(20, 42, 66, .22);
+  --shadow-lg: 0 20px 50px -26px rgba(15, 35, 57, .32);
+  --radius: 18px;
+  --radius-sm: 12px;
+}
+[data-theme="dark"] {
+  --bg: #0c1724;
+  --bg-soft: #101f30;
+  --card: #132337;
+  --card-2: #172a40;
+  --inset: #0e1c2d;
+  --surface: #132337;
+  --border: #263b51;
+  --border-strong: #37516b;
+  --text: #e7eef7;
+  --text-2: #b6c4d4;
+  --text-3: #91a2b7;
+  --teal-soft: rgba(45, 212, 191, .13);
+  --sidebar-bg: #091522;
+  --sidebar-text: #a7b7c8;
+  --shadow: 0 2px 8px rgba(0, 0, 0, .18), 0 14px 34px -24px rgba(0, 0, 0, .72);
+  --shadow-lg: 0 24px 64px -28px rgba(0, 0, 0, .76);
+}
+
+/* Main dashboard */
+body:has(#app-view:not([hidden])) {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 420px at 100% -15%, rgba(37, 99, 235, .055), transparent 68%),
+    radial-gradient(700px 360px at 0% 100%, rgba(15, 118, 110, .045), transparent 68%);
+}
+[data-theme="dark"] body:has(#app-view:not([hidden])) {
+  background-image:
+    radial-gradient(900px 420px at 100% -15%, rgba(37, 99, 235, .10), transparent 68%),
+    radial-gradient(700px 360px at 0% 100%, rgba(15, 118, 110, .08), transparent 68%);
+}
+.app-shell { grid-template-columns: 272px minmax(0, 1fr); }
+.app-shell .sidebar {
+  padding: 22px 14px 16px;
+  gap: 5px;
+  background-color: var(--sidebar-bg);
+  background-image: linear-gradient(180deg, rgba(255,255,255,.025), transparent 32%);
+  border-inline-end: 1px solid rgba(255,255,255,.07);
+}
+.app-shell .sidebar .brand-row {
+  padding: 4px 10px 20px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.app-shell .brand-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #1d7990, #16556f);
+  box-shadow: 0 8px 20px rgba(3, 18, 35, .28), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.app-shell .nav-item {
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--sidebar-text);
+  font-size: 13px;
+  font-weight: 650;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.app-shell .nav-item:hover {
+  color: #fff;
+  background: rgba(255,255,255,.075);
+  transform: translateX(-2px);
+}
+.app-shell .nav-item.active {
+  color: #fff;
+  background: var(--sidebar-item-active);
+  border-color: rgba(147, 226, 218, .13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+}
+.app-shell .nav-item.active::before { display: none; }
+.app-shell .nav-item .ic { width: 19px; height: 19px; opacity: .9; }
+.app-shell .nav-badge {
+  min-width: 24px;
+  padding: 2px 7px;
+  text-align: center;
+  font-size: 10px;
+  border: 0;
+  box-shadow: none;
+}
+.app-shell .sidebar-user {
+  margin-top: auto;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.055);
+  border-color: rgba(255,255,255,.09);
+}
+.app-shell .main-col { min-width: 0; }
+.app-shell .topbar {
+  min-height: 74px;
+  padding: 13px 28px;
+  gap: 13px;
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 18px -18px rgba(15, 35, 57, .3);
+}
+.app-shell .topbar h2 { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.app-shell .topbar .date {
+  color: var(--text-2);
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.app-shell .top-search input {
+  height: 42px;
+  background: var(--inset);
+  border-color: transparent;
+  border-radius: 12px;
+}
+.app-shell .top-search input:focus {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+}
+.app-shell .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--inset);
+  border-color: transparent;
+}
+.app-shell .screen {
+  max-width: 1700px;
+  padding: 26px 30px 72px;
+}
+.app-shell .grid { gap: 18px; }
+.app-shell .card {
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.app-shell .card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  box-shadow: 0 14px 34px -22px rgba(20, 42, 66, .26);
+}
+.app-shell .card-head {
+  min-height: 30px;
+  margin-bottom: 17px;
+}
+.app-shell .card-head h3 { font-size: 14px; font-weight: 800; }
+.app-shell .card.kpi {
+  min-height: 170px;
+  justify-content: flex-start;
+  gap: 3px;
+  overflow: hidden;
+}
+.app-shell .card.kpi .ic-box {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+}
+.app-shell .card.kpi .val {
+  color: var(--text);
+  font-size: clamp(26px, 2.2vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -.7px;
+}
+.app-shell .card.kpi .lbl { color: var(--text-2); font-size: 12.5px; }
+.app-shell .card.kpi .sub { font-size: 11.5px; }
+.app-shell .split-head {
+  padding-bottom: 15px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .split-head::after {
+  width: 42px;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--teal);
+}
+.app-shell .split-head h3 { font-size: 18px; }
+.app-shell .tbl-wrap { border-radius: 12px; }
+.app-shell table.tbl { font-size: 12.5px; }
+.app-shell .tbl thead th {
+  padding: 12px 13px;
+  color: var(--text-2);
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .tbl td { padding: 12px 13px; }
+.app-shell .tbl tbody tr:nth-child(even):not(.row-here):not(.row-danger):not(.flash) {
+  background: color-mix(in srgb, var(--inset) 48%, var(--card));
+}
+.app-shell .tbl tbody tr:hover { background: color-mix(in srgb, var(--primary) 6%, var(--card)); }
+.app-shell #stu-tbl { min-width: 1100px; table-layout: fixed; }
+.app-shell #stu-tbl th,
+.app-shell #stu-tbl td { text-align: center; }
+.app-shell #stu-tbl th:nth-child(1) { width: 12%; }
+.app-shell #stu-tbl th:nth-child(2) { width: 20%; }
+.app-shell #stu-tbl th:nth-child(3) { width: 13%; }
+.app-shell #stu-tbl th:nth-child(4) { width: 22%; }
+.app-shell #stu-tbl th:nth-child(5) { width: 20%; }
+.app-shell #stu-tbl th:nth-child(6) { width: 13%; }
+.app-shell #stu-tbl td:nth-child(2) { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.app-shell #stu-tbl td:nth-child(4) { line-height: 1.5; font-size: 11.5px; }
+.app-shell #stu-tbl td:nth-child(5) .badge {
+  white-space: normal;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.45;
+  padding-inline: 8px;
+}
+.app-shell #stu-tbl td:nth-child(6) { white-space: nowrap; }
+.app-shell #stu-tbl td:nth-child(6) .link-cell { justify-content: center; flex-wrap: nowrap; gap: 4px; }
+.app-shell .btn { min-height: 38px; border-radius: 11px; font-weight: 750; }
+.app-shell .btn-primary {
+  background: linear-gradient(120deg, #1d4ed8, #2563eb);
+  box-shadow: 0 7px 16px -10px rgba(37,99,235,.7);
+}
+.app-shell .btn-ghost, .app-shell .btn-soft {
+  background: var(--card-2);
+  border-color: var(--border);
+}
+.app-shell .input, .app-shell .select, .app-shell textarea.input {
+  min-height: 42px;
+  border-radius: 11px;
+  background: var(--card-2);
+}
+.app-shell .input:focus, .app-shell .select:focus { background: var(--card); }
+.app-shell .badge { padding: 4px 10px; font-weight: 750; }
+.app-shell .alert-row, .app-shell .feed-item { padding-block: 13px; }
+.app-shell .map-bus { border-radius: 12px; box-shadow: var(--shadow); }
+.app-shell .modal { border: 1px solid var(--border); border-radius: 18px; }
+
+/* Login: retain the clear two-panel layout with a restrained 3D backdrop */
+#login-view.login-wrap {
+  --lx-pad-x: clamp(18px, 5vw, 72px);
+  min-height: 100dvh;
+  height: auto;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 18px;
+  padding: 22px var(--lx-pad-x) 14px;
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 5% 0%, rgba(37,99,235,.055), transparent 68%),
+    #f3f6fa;
+}
+[data-theme="dark"] #login-view.login-wrap {
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 5% 0%, rgba(37,99,235,.12), transparent 68%),
+    #0c1724;
+}
+#login-view .lx-bg { display: block; opacity: .42; }
+#login-view .lx-topbar {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  color: var(--text);
+}
+#login-view .brand-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1d7990, #15536b);
+  box-shadow: 0 8px 18px rgba(21,83,107,.2);
+  animation: none;
+}
+#login-view .brand-name { color: var(--text); font-size: 17px; }
+#login-view .brand-sub { color: var(--text-2); opacity: 1; }
+#login-view .lx-eyebrow {
+  padding: 7px 12px;
+  color: var(--text-2);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+#login-view .lx-eyebrow .lx-dot { box-shadow: none; }
+#login-view .lx-mid {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, .82fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 92px);
+  text-align: start;
+}
+#login-view .lx-intro {
+  position: relative;
+  isolation: isolate;
+  min-height: 470px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(30px, 5vw, 58px);
+  overflow: hidden;
+  border-radius: 28px;
+  color: #f5fbff;
+  background: linear-gradient(145deg, #10243b 0%, #153b55 62%, #126568 100%);
+  box-shadow: 0 24px 60px -34px rgba(12,35,55,.62);
+}
+#login-view .lx-intro::before,
+#login-view .lx-intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(178,229,232,.16);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#login-view .lx-intro::before { width: 420px; height: 420px; inset-inline-end: -180px; top: -190px; }
+#login-view .lx-intro::after { width: 310px; height: 310px; inset-inline-start: -160px; bottom: -180px; }
+#login-view .lx-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid rgba(203,244,238,.18);
+  border-radius: 99px;
+  color: #d8f6ef;
+  background: rgba(255,255,255,.07);
+  font-size: 12px;
+}
+#login-view .lx-title {
+  max-width: 15ch;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.35;
+  letter-spacing: -.8px;
+  text-shadow: none;
+}
+#login-view .lx-title .lx-accent {
+  color: #9de5d9;
+  background: none;
+  animation: none;
+  -webkit-text-fill-color: currentColor;
+}
+#login-view .lx-mid .sub {
+  max-width: 52ch;
+  color: #d4e4ee;
+  font-size: 14px;
+  line-height: 1.95;
+  opacity: .92;
+}
+#login-view .lx-feats { display: flex; flex-wrap: wrap; gap: 8px; }
+#login-view .lx-feat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(210,240,240,.15);
+  border-radius: 10px;
+  color: #e0f1f1;
+  background: rgba(255,255,255,.06);
+  font-size: 11.5px;
+}
+#login-view .lx-feat .ic { color: #8cdbce; }
+#login-view .lx-trip {
+  width: 100%;
+  margin-top: 6px;
+  padding: 15px 16px;
+  border: 1px solid rgba(210,240,240,.15);
+  border-radius: 14px;
+  background: rgba(4,22,38,.22);
+}
+#login-view .lx-route .lx-cap { color: #e4f0f3; }
+#login-view .lx-route .lx-cap .lx-eta { background: rgba(255,255,255,.1); }
+#login-view .lx-card {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  justify-self: center;
+  gap: 16px;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 22px 60px -34px rgba(16,36,59,.34), 0 2px 8px rgba(16,36,59,.04);
+}
+#login-view .lx-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 22px auto;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #1d7990, #57b6a8);
+}
+#login-view .lx-card-head { align-items: center; }
+#login-view .lx-card-id { display: flex; align-items: center; gap: 12px; }
+#login-view .lx-card-ico {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #176b76;
+  background: #e4f4f1;
+}
+[data-theme="dark"] #login-view .lx-card-ico { color: #83d8c9; background: rgba(45,212,191,.13); }
+#login-view .login-title { color: var(--text); font-size: 21px; }
+#login-view .lx-kicker { color: var(--text-3); font-size: 11px; }
+#login-view .lx-toggle {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--card-2);
+  border-color: var(--border);
+  box-shadow: none;
+}
+#login-view .role-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--inset);
+}
+#login-view .role-cards .lx-seg { display: none; }
+#login-view .role-card {
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--text-2);
+  background: transparent;
+  text-align: center;
+}
+#login-view .role-card:hover { transform: translateY(-1px); }
+#login-view .role-card.active {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+  background: var(--card);
+  box-shadow: 0 2px 8px rgba(22,44,66,.07);
+}
+#login-view .role-card.active::after { display: none; }
+#login-view .role-card b { color: var(--text); font-size: 11.5px; }
+#login-view .role-card span { color: var(--text-3); font-size: 10px; }
+#login-view .role-card.active b, #login-view .role-card.active .ic { color: #176b76; }
+#login-view .role-note {
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--primary) 13%, var(--border));
+  border-inline-start: 3px solid #278b8b;
+  border-radius: 10px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+  font-size: 11px;
+}
+#login-view .lx-panel {
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#login-view .lx-panel .field { gap: 7px; }
+#login-view .f-lbl { color: var(--text-2); font-size: 12px; }
+#login-view .lx-panel .input {
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card-2);
+}
+#login-view .lx-panel .input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+#login-view .lx-panel .input-wrap::after { display: none; }
+#login-view .lx-panel .hint { font-size: 11px; }
+#login-view .check-row, #login-view .lx-forgot { color: var(--text-2); font-size: 11.5px; }
+#login-view #login-btn {
+  min-height: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #155c70, #177d83);
+  box-shadow: 0 8px 18px -10px rgba(21,92,112,.7);
+  animation: none;
+}
+#login-view #login-btn::after { display: none; }
+#login-view #login-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+#login-view .lx-trust { gap: 7px; }
+#login-view .lx-trust .badge {
+  min-width: 0;
+  padding: 6px 5px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  background: var(--card-2);
+  font-size: 10px;
+}
+#login-view .lx-status { color: var(--text-2); background: transparent; border: 0; }
+#login-view .lx-float { display: none !important; }
+#login-view .lx-hud {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text-2);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+#login-view .lx-hud > .live-strip { white-space: normal; font-size: 11.5px; }
+#login-view .lx-pulse { box-shadow: none; }
+#login-view .hero-stat b { color: var(--text); font-size: 19px; }
+#login-view .hero-stat span { color: var(--text-3); font-size: 10px; }
+#login-view .hero-stat::before { background: var(--border); }
+#login-view .login-foot { color: var(--text-3); opacity: 1; }
+[data-theme="dark"] #login-view .lx-card { box-shadow: 0 22px 60px -34px rgba(0,0,0,.7); }
+[data-theme="dark"] #login-view .role-card.active { background: var(--card-2); }
+[data-theme="dark"] #login-view .role-note { background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+[data-theme="dark"] #login-view .lx-hud { background: var(--card); }
+
+@media (max-width: 1050px) {
+  .app-shell { grid-template-columns: 232px minmax(0, 1fr); }
+  .app-shell .screen { padding: 22px 20px 64px; }
+  .app-shell .topbar { padding-inline: 20px; }
+  #login-view .lx-mid { grid-template-columns: minmax(0, 1fr) minmax(340px, .9fr); gap: 28px; }
+  #login-view .lx-intro { min-height: 430px; padding: 32px; }
+}
+@media (max-width: 860px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .app-shell .sidebar .brand-row, .app-shell .sidebar-user { display: none; }
+  .app-shell .nav-item { width: auto; min-height: 38px; flex: 0 0 auto; padding: 8px 11px; white-space: nowrap; }
+  .app-shell .nav-item:hover { transform: none; }
+  .app-shell .topbar { position: relative; top: auto; }
+  .app-shell .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-shell .grid.g2, .app-shell .grid.g-1-2, .app-shell .grid.g-2-1, .app-shell .grid.g3 { grid-template-columns: minmax(0, 1fr); }
+  #login-view.login-wrap { padding: 18px 22px 12px; }
+  #login-view .lx-mid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  #login-view .lx-card { order: -1; max-width: 560px; }
+  #login-view .lx-intro { min-height: 0; padding: 30px; }
+  #login-view .lx-title { max-width: 22ch; font-size: clamp(28px, 5vw, 40px); }
+  #login-view .lx-hud { gap: 12px; }
+}
+@media (max-width: 560px) {
+  .app-shell .topbar { padding: 12px; gap: 8px; }
+  .app-shell .topbar h2 { font-size: 15px; }
+  .app-shell .top-search { flex-basis: 100%; max-width: none; order: 10; }
+  .app-shell .screen { padding: 16px 12px 48px; }
+  .app-shell .grid { gap: 12px; }
+  .app-shell .grid.g4 { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .card { padding: 17px; border-radius: 15px; }
+  .app-shell .card.kpi { min-height: 145px; }
+  .app-shell .card.kpi .val { font-size: 29px; }
+  .app-shell .split-head h3 { font-size: 16px; }
+  .app-shell .sidebar { padding-inline: 8px; }
+  .app-shell .nav-item { padding: 7px 9px; font-size: 11.5px; }
+  #login-view.login-wrap { gap: 12px; padding: 14px 14px 10px; }
+  #login-view .lx-topbar { align-items: flex-start; }
+  #login-view .lx-eyebrow { display: none; }
+  #login-view .lx-mid { gap: 14px; }
+  #login-view .lx-card { padding: 21px 17px; gap: 13px; border-radius: 18px; }
+  #login-view .lx-card-head { gap: 8px; }
+  #login-view .login-title { font-size: 18px; }
+  #login-view .lx-kicker { display: none; }
+  #login-view .role-card { min-height: 58px; }
+  #login-view .role-card b { font-size: 10.5px; }
+  #login-view .role-card span { display: none; }
+  #login-view .role-note { font-size: 10.5px; }
+  #login-view .lx-panel { gap: 11px; }
+  #login-view .lx-trust { grid-template-columns: 1fr; }
+  #login-view .lx-trust .badge { justify-content: flex-start; }
+  #login-view .lx-intro { gap: 12px; padding: 24px 20px; border-radius: 19px; }
+  #login-view .lx-title { font-size: 27px; }
+  #login-view .lx-mid .sub { font-size: 12.5px; }
+  #login-view .lx-feat { font-size: 10.5px; }
+  #login-view .lx-trip { padding: 12px; }
+  #login-view .lx-stops { display: none; }
+  #login-view .lx-hud { grid-template-columns: 1fr; padding: 12px; }
+  #login-view .lx-hud > .live-strip { justify-content: center; text-align: center; }
+  #login-view .hero-stats { gap: 8px; }
+  #login-view .hero-stat b { font-size: 16px; }
+  #login-view .hero-stat span { white-space: normal; }
+  #login-view .login-foot { font-size: 10px; }
+}
+@media (max-height: 760px) and (min-width: 861px) {
+  #login-view.login-wrap { gap: 10px; padding-block: 12px; }
+  #login-view .lx-intro { min-height: 390px; padding: 30px; gap: 13px; }
+  #login-view .lx-title { font-size: clamp(27px, 3.2vw, 38px); }
+  #login-view .lx-mid .sub { font-size: 12.5px; }
+  #login-view .lx-card { padding-block: 20px; gap: 11px; }
+  #login-view .lx-kicker, #login-view .lx-status { display: none; }
+  #login-view .lx-trust { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #login-view .lx-intro *, #login-view .lx-card *, #login-view .lx-hud * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .app-shell .card, .app-shell .nav-item, .app-shell .btn { transition-duration: .01ms !important; }
+}
+
+/* Login footer: separate the live bus update from the four readable KPIs */
+#login-view .lx-hud {
+  display: grid;
+  grid-template-columns: minmax(270px, .9fr) minmax(0, 1.3fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+}
+#login-view .lx-hud > .live-strip {
+  min-width: 0;
+  justify-content: flex-start;
+  align-content: center;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-2);
+  background: var(--card-2);
+  font-size: 12px;
+  line-height: 1.8;
+}
+#login-view .lx-hud > .live-strip b { color: var(--text); font-weight: 800; }
+#login-view .lx-hud > .live-strip .en { color: #176b76; font-weight: 800; }
+#login-view .lx-hud > .live-strip .en { white-space: nowrap; }
+[data-theme="dark"] #login-view .lx-hud > .live-strip .en { color: #83d8c9; }
+#login-view .lx-hud > .hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 0;
+  padding: 2px 0;
+}
+#login-view .lx-hud .hero-stat {
+  min-width: 0;
+  padding: 8px 10px;
+}
+#login-view .lx-hud .hero-stat::before {
+  inset-inline-start: 0;
+  top: 16%;
+  bottom: 16%;
+  background: var(--border);
+}
+#login-view .lx-hud .hero-stat b {
+  color: var(--text);
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.25;
+}
+#login-view .lx-hud .hero-stat span {
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: normal;
+}
+@media (max-width: 900px) {
+  #login-view .lx-hud {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  }
+  #login-view .lx-hud > .live-strip { padding-inline: 12px; font-size: 11.5px; }
+  #login-view .lx-hud .hero-stat { padding-inline: 7px; }
+}
+@media (max-width: 640px) {
+  #login-view .lx-hud { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #login-view .lx-hud > .live-strip { justify-content: center; text-align: center; }
+  #login-view .lx-hud > .hero-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  #login-view .lx-hud .hero-stat { padding-inline: 5px; }
+  #login-view .lx-hud .hero-stat b { font-size: 19px; }
+  #login-view .lx-hud .hero-stat span { font-size: 10px; }
+}
+
+.course-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.course-add-card {
+  max-width: 1080px;
+  overflow: hidden;
+}
+.course-entry-card .card-head {
+  align-items: flex-start;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+}
+.course-entry-card .card-head h3 { font-size: 17px; }
+.course-entry-card #course-entry-scope { margin-inline-start: auto; }
+.course-entry-hint {
+  margin: 0 0 20px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--teal) 18%, var(--border));
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--teal) 5%, var(--card));
+  line-height: 1.7;
+}
+.course-entry-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.course-entry-fields .course-entry-name { grid-column: span 2; }
+.course-sessions-group {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card-2) 52%, var(--card));
+}
+.course-sessions-head,
+.course-session-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.course-sessions-head > strong { font-size: 14px; }
+.course-session-list { display: grid; gap: 14px; }
+.course-session-row {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.course-session-row:focus-within {
+  border-color: color-mix(in srgb, var(--teal) 48%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 10%, transparent);
+}
+.course-session-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teal) 10%, var(--card));
+  color: var(--teal);
+  font-size: 12px;
+}
+.course-session-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 2px;
+}
+.course-session-remove:disabled { opacity: .48; cursor: not-allowed; }
+.course-entry-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.course-entry-buttons { display: flex; flex: 0 0 auto; gap: 10px; }
+.course-entry-actions .btn { flex: 0 0 auto; }
+.course-event { position: relative; }
+.course-event-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: 25px;
+  height: 25px;
+  margin: -3px -4px 0 0;
+  border: 1px solid color-mix(in srgb, var(--red) 28%, var(--border));
+  border-radius: 7px;
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 7%, var(--card));
+  cursor: pointer;
+}
+.course-event-delete .ic { width: 14px; height: 14px; }
+.course-event-delete:hover { background: color-mix(in srgb, var(--red) 15%, var(--card)); }
+.course-delete-modal {
+  width: min(440px, 100%);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--red) 24%, var(--border));
+}
+.course-delete-modal .modal-head {
+  background: color-mix(in srgb, var(--red) 4%, var(--card));
+}
+.course-delete-modal .modal-head h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.course-delete-modal .modal-head h4 .ic { color: var(--red); }
+.course-delete-body { align-items: center; text-align: center; gap: 10px; }
+.course-delete-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 2px 0 4px;
+  border: 1px solid color-mix(in srgb, var(--red) 22%, var(--border));
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--red) 9%, var(--card));
+  color: var(--red);
+}
+.course-delete-icon .ic { width: 23px; height: 23px; }
+.course-delete-question { color: var(--text); font-size: 15px; font-weight: 800; }
+.course-delete-name {
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.course-delete-note {
+  width: 100%;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--amber);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--amber) 8%, var(--card));
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: start;
+}
+.course-delete-modal .modal-foot .btn { min-width: 116px; }
+.course-filter-card .card-head { margin-bottom: 16px; }
+.course-filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+}
+.course-filter-actions .btn { flex: 0 0 auto; }
+.course-schedule-note {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 30%, var(--border));
+  border-inline-start: 3px solid var(--amber);
+  border-radius: 11px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--amber) 7%, var(--card));
+  font-size: 12px;
+  line-height: 1.7;
+}
+.course-calendar-scroll {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.course-calendar {
+  --course-slot-count: 24;
+  min-width: calc(86px + var(--course-slot-count) * 40px);
+  direction: ltr;
+}
+.course-calendar-header,
+.course-day-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  direction: ltr;
+}
+.course-calendar-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  min-height: 44px;
+  color: var(--text-2);
+  background: var(--card-2);
+  border-bottom: 1px solid var(--border-strong);
+}
+.course-calendar-corner,
+.course-day-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  direction: rtl;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.course-calendar-corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: var(--card-2);
+  border-right: 1px solid var(--border);
+}
+.course-time-track,
+.course-day-track {
+  display: grid;
+  grid-template-columns: repeat(var(--course-slot-count), minmax(0, 1fr));
+  min-width: calc(var(--course-slot-count) * 40px);
+}
+.course-time-track { align-items: center; }
+.course-time-label {
+  padding-inline: 5px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.course-day-row { min-height: 108px; }
+.course-day-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+.course-day-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  color: var(--text);
+  background: var(--card);
+  border-right: 1px solid var(--border);
+}
+.course-day-track {
+  grid-auto-rows: minmax(96px, auto);
+  align-items: stretch;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(100% / var(--course-slot-count) * 2 - 1px),
+    var(--border) calc(100% / var(--course-slot-count) * 2 - 1px),
+    var(--border) calc(100% / var(--course-slot-count) * 2)
+  );
+}
+.course-event {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  align-self: stretch;
+  margin: 5px 3px;
+  padding: 8px 9px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--course-event-accent) 48%, var(--border));
+  border-inline-start: 4px solid var(--course-event-accent);
+  border-radius: 7px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--course-event-accent) 13%, var(--card));
+  line-height: 1.4;
+  font-size: 11px;
+}
+.course-event-green { --course-event-accent: #45a85a; }
+.course-event-amber { --course-event-accent: #d79a20; }
+.course-event-blue { --course-event-accent: #4285d4; }
+.course-event-teal { --course-event-accent: #269b8c; }
+.course-event-name { font-size: 12px; }
+.course-event-code,
+.course-event-time { direction: ltr; text-align: left; }
+.course-event-code { overflow-wrap: anywhere; color: var(--text-2); font-size: 10px; }
+.course-event-room,
+.course-event-location,
+.course-event-instructor { overflow-wrap: anywhere; }
+.course-time-label,
+.course-event,
+.course-event-name,
+.course-event-code,
+.course-event-time,
+.course-event-room,
+.course-event-location,
+.course-event-instructor {
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+}
+.course-day-empty,
+.course-calendar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.course-day-empty { grid-column: 1 / -1; }
+.course-calendar-empty { min-height: 240px; }
+[data-theme="dark"] .course-event {
+  background: color-mix(in srgb, var(--course-event-accent) 20%, var(--card));
+}
+@media (max-width: 560px) {
+  .course-filters { grid-template-columns: minmax(0, 1fr); }
+  .course-entry-fields { grid-template-columns: minmax(0, 1fr); }
+  .course-entry-fields .course-entry-name { grid-column: auto; }
+  .course-session-fields { grid-template-columns: minmax(0, 1fr); }
+  .course-entry-card .card-head { flex-direction: column; }
+  .course-entry-card #course-entry-scope { margin-inline-start: 0; }
+  .course-sessions-group { padding: 13px; }
+  .course-session-row { padding: 13px; }
+  .course-session-head { align-items: flex-start; }
+  .course-filter-actions { align-items: stretch; flex-direction: column; }
+  .course-filter-actions .btn { width: 100%; }
+  .course-entry-actions { align-items: stretch; flex-direction: column; }
+  .course-entry-buttons { width: 100%; }
+  .course-entry-buttons .btn { flex: 1 1 0; width: auto; }
+}
+@media (min-width: 561px) and (max-width: 1050px) {
+  .course-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-entry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-session-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 400px) {
+  #login-view .lx-hud > .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 4px; }
+  #login-view .lx-hud .hero-stat:nth-child(3)::before { display: none; }
+  #login-view .lx-hud .hero-stat:nth-child(n+3) { border-top: 1px solid var(--border); }
+}
+
+/* Interior dashboard palette: emerald, soft sage and warm amber */
+.app-shell {
+  --bg: #f3f6f1;
+  --bg-soft: #e8efe8;
+  --card: #ffffff;
+  --card-2: #f8faf7;
+  --inset: #eef4ef;
+  --surface: #ffffff;
+  --border: #dfe8df;
+  --border-strong: #c5d5c9;
+  --text: #1b3029;
+  --text-2: #536b60;
+  --text-3: #758b80;
+  --primary: #16806b;
+  --primary-2: #0e6657;
+  --cyan: #38a9a0;
+  --teal: #138575;
+  --teal-soft: #d9f0e9;
+  --green: #23804d;
+  --green-soft: #e0f2e6;
+  --amber: #a56a12;
+  --amber-soft: #fff1d2;
+  --purple: #7658a8;
+  --purple-soft: #eee8f8;
+  --red: #bd4b4d;
+  --red-soft: #fbe8e6;
+  --sidebar-bg: #12392f;
+  --sidebar-text: #b7cec2;
+  --sidebar-item-active: linear-gradient(110deg, #1d765f, #247c69);
+  --chart-1: #16806b;
+  --chart-2: #d49a37;
+  --chart-track: #e6eee7;
+  --ring: rgba(22, 128, 107, .2);
+  --fill-blue: #16806b;
+  --fill-teal: #117968;
+  --fill-green: #23804d;
+  --fill-amber: #96600e;
+  --fill-red: #b33f44;
+  --fill-purple: #6c4a9b;
+  --btn-grad: linear-gradient(115deg, #126b57, #198b70);
+  --btn-ink: #ffffff;
+  --on-fill: #ffffff;
+  --shadow: 0 2px 6px rgba(27, 55, 39, .035), 0 12px 30px -20px rgba(27, 55, 39, .2);
+  --shadow-lg: 0 20px 50px -26px rgba(20, 52, 39, .3);
+}
+[data-theme="dark"] .app-shell {
+  --bg: #101b17;
+  --bg-soft: #15241d;
+  --card: #182920;
+  --card-2: #1d3025;
+  --inset: #13221a;
+  --surface: #182920;
+  --border: #2b4335;
+  --border-strong: #3a5a46;
+  --text: #e7f0e9;
+  --text-2: #b9cbbd;
+  --text-3: #9bae9f;
+  --primary: #52b899;
+  --primary-2: #7bd1b2;
+  --cyan: #63c8bb;
+  --teal: #52b899;
+  --teal-soft: rgba(82, 184, 153, .15);
+  --green: #71ca8b;
+  --green-soft: rgba(113, 202, 139, .14);
+  --amber: #e0b15f;
+  --amber-soft: rgba(224, 177, 95, .15);
+  --purple: #b6a0de;
+  --purple-soft: rgba(182, 160, 222, .15);
+  --red: #ee8880;
+  --red-soft: rgba(238, 136, 128, .15);
+  --sidebar-bg: #0c1712;
+  --sidebar-text: #b9cbbd;
+  --sidebar-item-active: linear-gradient(110deg, #175844, #1b6a53);
+  --chart-1: #52b899;
+  --chart-2: #e0b15f;
+  --chart-track: #263a2d;
+  --ring: rgba(82, 184, 153, .24);
+  --fill-blue: #52b899;
+  --fill-teal: #52b899;
+  --fill-green: #71ca8b;
+  --fill-amber: #e0b15f;
+  --fill-red: #ee8880;
+  --fill-purple: #b6a0de;
+  --btn-grad: linear-gradient(115deg, #277b61, #379578);
+  --btn-ink: #071b13;
+  --on-fill: #071b13;
+  --shadow: 0 2px 8px rgba(0, 0, 0, .18), 0 14px 34px -24px rgba(0, 0, 0, .72);
+  --shadow-lg: 0 24px 64px -28px rgba(0, 0, 0, .76);
+}
+body:has(#app-view:not([hidden])) {
+  background-color: #f3f6f1;
+  background-image:
+    radial-gradient(900px 440px at 100% -15%, rgba(22,128,107,.075), transparent 68%),
+    radial-gradient(700px 360px at 0% 100%, rgba(212,154,55,.045), transparent 70%);
+}
+[data-theme="dark"] body:has(#app-view:not([hidden])) {
+  background-color: #101b17;
+  background-image:
+    radial-gradient(900px 440px at 100% -15%, rgba(82,184,153,.11), transparent 68%),
+    radial-gradient(700px 360px at 0% 100%, rgba(224,177,95,.04), transparent 70%);
+}
+.app-shell .brand-logo { background: linear-gradient(145deg, #45ad8a, #1c745c); }
+.app-shell .nav-item.active {
+  border-color: rgba(164, 232, 198, .18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 20px -15px rgba(67, 190, 145, .65);
+}
+.app-shell .nav-item.active .ic { color: #b4f0d2; }
+.app-shell .top-search input:focus { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+.app-shell .pt-ic {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+.app-shell .card.kpi { border-inline-start: 3px solid color-mix(in srgb, var(--primary) 48%, var(--border)); }
+.app-shell .card.kpi:nth-child(2) { border-inline-start-color: #39a98a; }
+.app-shell .card.kpi:nth-child(3) { border-inline-start-color: #d49a37; }
+.app-shell .card.kpi:nth-child(4) { border-inline-start-color: #8d78ba; }
+.app-shell .split-head::after { background: linear-gradient(90deg, var(--primary), #4ca987); }
+.app-shell .btn-primary {
+  background: var(--btn-grad);
+  color: var(--btn-ink);
+  box-shadow: 0 8px 18px -11px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.app-shell .bars .b .col {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--chart-1) 72%, #fff), var(--chart-1));
+}
+.app-shell .bars .b .col.peak {
+  background: linear-gradient(180deg, #ecc66f, var(--chart-2));
+}
+.app-shell .tbl tbody tr:hover { background: color-mix(in srgb, var(--primary) 7%, var(--card)); }
+
+/* KPI cards: use the card width instead of stacking everything in one corner */
+.app-shell .card.kpi {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-areas:
+    "icon value"
+    "icon label"
+    "icon detail";
+  align-items: center;
+  justify-items: stretch;
+  column-gap: 15px;
+  row-gap: 3px;
+  min-height: 132px;
+  padding: 18px 20px;
+  background: linear-gradient(125deg, var(--card), color-mix(in srgb, var(--primary) 2.5%, var(--card)));
+}
+.app-shell .card.kpi > .ic-box {
+  grid-area: icon;
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border-radius: 15px;
+}
+.app-shell .card.kpi > .val {
+  grid-area: value;
+  align-self: end;
+  text-align: center;
+}
+.app-shell .card.kpi > .lbl {
+  grid-area: label;
+  align-self: start;
+  text-align: center;
+}
+.app-shell .card.kpi > .sub {
+  grid-area: detail;
+  align-self: start;
+  margin-top: 1px;
+  text-align: center;
+}
+.app-shell .dl-bar {
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 3%, var(--card));
+}
+.app-shell .dl-bar .note {
+  margin-inline-start: auto;
+}
+
+/* Keep the sign-in experience on the same emerald-and-sage brand as the dashboard */
+#login-view.login-wrap {
+  --bg: #f3f6f1;
+  --card: #ffffff;
+  --card-2: #f8faf7;
+  --inset: #eef4ef;
+  --border: #dfe8df;
+  --border-strong: #c5d5c9;
+  --text: #1b3029;
+  --text-2: #536b60;
+  --text-3: #758b80;
+  --primary: #16806b;
+  --primary-2: #0e6657;
+  --cyan: #38a9a0;
+  --teal: #138575;
+  --green: #23804d;
+  --green-soft: #e0f2e6;
+  --ring: rgba(22, 128, 107, .2);
+  --grad-btn: linear-gradient(115deg, #126b57, #198b70);
+  background:
+    radial-gradient(900px 520px at 5% 0%, rgba(22,128,107,.07), transparent 68%),
+    radial-gradient(700px 360px at 100% 100%, rgba(212,154,55,.04), transparent 70%),
+    #f3f6f1;
+}
+[data-theme="dark"] #login-view.login-wrap {
+  --bg: #101b17;
+  --card: #182920;
+  --card-2: #1d3025;
+  --inset: #13221a;
+  --border: #2b4335;
+  --border-strong: #3a5a46;
+  --text: #e7f0e9;
+  --text-2: #b9cbbd;
+  --text-3: #9bae9f;
+  --primary: #52b899;
+  --primary-2: #7bd1b2;
+  --cyan: #63c8bb;
+  --teal: #52b899;
+  --green: #71ca8b;
+  --green-soft: rgba(113,202,139,.14);
+  --ring: rgba(82,184,153,.24);
+  --grad-btn: linear-gradient(115deg, #277b61, #379578);
+  background:
+    radial-gradient(900px 520px at 5% 0%, rgba(82,184,153,.12), transparent 68%),
+    radial-gradient(700px 360px at 100% 100%, rgba(224,177,95,.04), transparent 70%),
+    #101b17;
+}
+#login-view .brand-logo {
+  background: linear-gradient(145deg, #45ad8a, #1c745c);
+  box-shadow: 0 8px 18px rgba(22,128,107,.2);
+}
+#login-view .lx-intro {
+  background: linear-gradient(145deg, #102d25 0%, #154a3c 62%, #11715b 100%);
+  box-shadow: 0 24px 60px -34px rgba(12,48,37,.62);
+}
+#login-view .lx-intro::before,
+#login-view .lx-intro::after { border-color: rgba(183,238,211,.16); }
+#login-view .lx-title .lx-accent { color: #b4f0d2; }
+#login-view .lx-feat .ic { color: #91dfbc; }
+#login-view .lx-trip { background: rgba(4,28,21,.24); }
+#login-view .lx-card::before { background: linear-gradient(90deg, var(--primary), var(--teal)); }
+#login-view .lx-card-ico {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+}
+#login-view .role-card.active b,
+#login-view .role-card.active .ic { color: var(--primary); }
+#login-view .role-note { border-inline-start-color: var(--primary); }
+#login-view #login-btn {
+  background: var(--grad-btn);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+}
+#login-view .lx-hud > .live-strip .en { color: var(--primary); }
+[data-theme="dark"] #login-view .lx-intro {
+  background: linear-gradient(145deg, #0b2019 0%, #103c30 62%, #155b49 100%);
+}
+
+/* Slow ambient motion adds life without competing with the content */
+@keyframes umIconBob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+@keyframes umHaloDrift {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(10px); }
+}
+.app-shell .card.kpi > .ic-box { animation: umIconBob 4.8s ease-in-out infinite; }
+.app-shell .grid > .card.kpi:nth-child(4n + 2) > .ic-box { animation-delay: -1.2s; }
+.app-shell .grid > .card.kpi:nth-child(4n + 3) > .ic-box { animation-delay: -2.4s; }
+.app-shell .grid > .card.kpi:nth-child(4n + 4) > .ic-box { animation-delay: -3.6s; }
+#login-view .lx-intro::before,
+#login-view .lx-intro::after { animation: umHaloDrift 14s ease-in-out infinite alternate; }
+#login-view .lx-intro::after { animation-delay: -7s; animation-direction: alternate-reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .card.kpi > .ic-box,
+  #login-view .lx-intro::before,
+  #login-view .lx-intro::after {
+    animation: none !important;
+    translate: none !important;
+  }
+}
+
+/* Shallow perspective on hover gives cards and controls a tactile 3D response */
+.app-shell .card,
+#login-view .lx-intro { transform-style: preserve-3d; }
+@media (hover: hover) and (pointer: fine) {
+  .app-shell .card:hover {
+    transform: perspective(1200px) rotateX(.45deg) rotateY(-.45deg) translateY(-2px);
+  }
+  .app-shell .card.kpi:hover {
+    transform: perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-3px);
+  }
+  .app-shell .btn:not(:disabled):not(.disabled):hover {
+    transform: perspective(700px) translateY(-2px) translateZ(6px);
+  }
+  #login-view .lx-intro:hover {
+    transform: perspective(1400px) rotateX(.35deg) rotateY(-.55deg);
+  }
+}
+#login-view.lx-3d-on .lx-bg > .lx-scrim {
+  opacity: .08;
+  background:
+    radial-gradient(58% 42% at 50% 54%, rgba(18,57,47,.18), transparent 76%),
+    linear-gradient(to bottom, rgba(18,57,47,.06), transparent 36%, transparent 72%, rgba(18,57,47,.08));
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .card,
+  .app-shell .btn,
+  #login-view .lx-intro { transform-style: flat; }
+  .app-shell .card:hover,
+  .app-shell .card.kpi:hover,
+  .app-shell .btn:not(:disabled):not(.disabled):hover,
+  #login-view .lx-intro:hover { transform: none; }
+}
+
+/* Subpages already have their own heading; keep the toolbar for controls. */
+.app-shell:has(.screen.active:not(#screen-overview)) .topbar :is(.pt-ic, #page-title) {
+  display: none;
+}
+.app-shell .screen.active:not(#screen-overview) > .split-head {
+  padding: 17px 20px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 16px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--teal-soft) 42%, var(--card)), var(--card) 72%);
+  box-shadow: 0 12px 28px -26px color-mix(in srgb, var(--primary) 36%, transparent);
+}
+.app-shell .screen.active:not(#screen-overview) > .split-head::after {
+  inset-inline-start: 20px;
+  bottom: 0;
+  width: 42px;
+}
+@media (max-width: 860px) {
+  .app-shell .screen.active:not(#screen-overview) > .split-head {
+    padding: 14px;
+    gap: 10px;
+  }
+}
+
+/* Notifications: separate the feed into readable, state-coded alert cards. */
+.app-shell #screen-notifications #notif-card {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-shell #screen-notifications #notif-card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.app-shell #screen-notifications #notif-card > .alert-row {
+  --notif-accent: var(--teal);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  margin: 0;
+  padding: 15px 17px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--notif-accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--notif-accent) 4%, var(--card));
+  box-shadow: 0 7px 20px -19px rgba(15, 42, 37, .55);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.app-shell #screen-notifications #notif-card > .alert-row:has(.pulse-dot.red) { --notif-accent: var(--red); }
+.app-shell #screen-notifications #notif-card > .alert-row:has(.pulse-dot.amber) { --notif-accent: var(--amber); }
+.app-shell #screen-notifications #notif-card > .alert-row:has(> .badge.b-gray) { --notif-accent: var(--text-3); }
+.app-shell #screen-notifications #notif-card > .alert-row:has(> .badge.b-gray) {
+  background: color-mix(in srgb, var(--inset) 68%, var(--card));
+}
+.app-shell #screen-notifications #notif-card > .alert-row:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--notif-accent) 34%, var(--border));
+  box-shadow: 0 14px 28px -22px color-mix(in srgb, var(--notif-accent) 60%, transparent);
+}
+.app-shell #screen-notifications #notif-card > .alert-row > .pulse-dot {
+  margin: 8px 4px 0;
+}
+.app-shell #screen-notifications #notif-card > .alert-row > .badge {
+  align-self: start !important;
+  margin-top: 1px;
+}
+.app-shell #screen-notifications #notif-card .txt { min-width: 0; }
+.app-shell #screen-notifications #notif-card .txt b {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.app-shell #screen-notifications #notif-card .txt b > .ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--notif-accent);
+}
+.app-shell #screen-notifications #notif-card .txt p {
+  margin-top: 5px;
+  line-height: 1.8;
+}
+.app-shell #screen-notifications #notif-card .txt .link-cell { gap: 7px; }
+@media (max-width: 560px) {
+  .app-shell #screen-notifications #notif-card { gap: 8px; }
+  .app-shell #screen-notifications #notif-card > .alert-row {
+    gap: 10px;
+    padding: 13px 12px;
+    border-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell #screen-notifications #notif-card > .alert-row:hover { transform: none; }
+}
+

@@ -1,0 +1,82 @@
+/* ============================================================
+   الطباعة / حفظ PDF — صفحة تقرير A4 نظيفة (مش لقطة شاشة للداشبورد)
+   بتتبني في #print-doc من js/dl.js، والـ @media print يخبي التطبيق
+   ============================================================ */
+
+@media print {
+  @page { size: A4 portrait; margin: 14mm 12mm 16mm; }
+
+  /* التطبيق بكل طبقاته يتخبّى — التقرير بس هو اللي يطبع */
+  body.doc-ready #login-view, body.doc-ready #app-view, body.doc-ready .toast-zone,
+  .modal-back, #print-doc .pd-actions { display: none !important; }
+  #print-doc { display: block !important; }
+
+  html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+
+  /* وثيقة التقرير — فاتحة دايماً حتى لو الداشبورد على الوضع الليلي */
+  #print-doc {
+    --bg: #fff; --bg-soft: #fff; --card: #fff; --card-2: #fff; --inset: #f5f7fa;
+    --surface: #fff; --border: #c9d2e0; --border-strong: #94a3b8;
+    --text: #0f172a; --text-2: #334155; --text-3: #64748b;
+    --sidebar-bg: #0b1f3a;
+    --shadow: none; --shadow-lg: none;
+    direction: rtl; color: var(--text); background: #fff;
+    font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; font-size: 10.5pt;
+  }
+  #print-doc * { box-shadow: none !important; text-shadow: none !important; }
+
+  /* ── ترويسة التقرير ── */
+  #print-doc .pd-head { border-bottom: 2px solid #0b1f3a; padding-bottom: 8mm; margin-bottom: 6mm; }
+  #print-doc .pd-brand { font-size: 9pt; font-weight: 800; letter-spacing: .4px; color: #0b1f3a; }
+  #print-doc .pd-title { font-size: 17pt; font-weight: 900; margin: 2mm 0 1mm; color: #0f172a; }
+  #print-doc .pd-sub { font-size: 9.5pt; color: var(--text-2); }
+  #print-doc .pd-meta { display: flex; flex-wrap: wrap; gap: 3mm 8mm; margin-top: 4mm; font-size: 8.5pt; color: var(--text-2); }
+  #print-doc .pd-meta b { color: var(--text); font-weight: 800; }
+
+  /* ── ملخص الأرقام ── */
+  #print-doc .pd-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-bottom: 6mm; }
+  #print-doc .pd-kpi .k { border: 1px solid var(--border); border-radius: 3px; padding: 2.5mm 3mm; background: var(--inset); }
+  #print-doc .pd-kpi .k .val { font-size: 14pt; font-weight: 900; color: #0b1f3a; line-height: 1.1; }
+  #print-doc .pd-kpi .k .lbl { font-size: 8pt; color: var(--text-2); display: block; margin-top: 1mm; }
+
+  /* ── البلوكات (كل كارد في الشاشة = قسم في التقرير) ── */
+  #print-doc section.pd-block { margin: 0 0 6mm; break-inside: avoid; page-break-inside: avoid; }
+  #print-doc section.pd-block.long { break-inside: auto; page-break-inside: auto; }
+  #print-doc .pd-h2 { font-size: 11.5pt; font-weight: 900; margin: 0 0 2mm; color: #0b1f3a;
+                     border-right: 3px solid #2563eb; padding-right: 2.5mm; }
+  #print-doc .pd-badge { font-size: 8pt; color: var(--text-2); font-weight: 700; }
+
+  /* ── الجداول ── */
+  #print-doc table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  #print-doc th, #print-doc td { border: 1px solid var(--border); padding: 1.4mm 1.8mm; text-align: right; vertical-align: top; }
+  #print-doc thead th { background: #eef2f7 !important; font-weight: 800; color: #0b1f3a; white-space: nowrap; }
+  #print-doc thead { display: table-header-group; }            /* رأس الجدول يتكرر بعد كل صفحة */
+  #print-doc tr { break-inside: avoid; page-break-inside: avoid; }
+  #print-doc .badge, #print-doc .chip { border: 1px solid var(--border-strong) !important; background: #fff !important; color: #0f172a !important; padding: .3mm 1.5mm; font-size: 8pt; }
+  #print-doc .en { direction: ltr; unicode-bidi: embed; }
+
+  /* ── النصوص والقوائم اللي بدون جدول ── */
+  #print-doc .pd-plain { font-size: 9pt; color: var(--text-2); line-height: 1.7; }
+  #print-doc .pd-plain b { color: var(--text); }
+  #print-doc .feed-item { border-bottom: 1px dashed var(--border); padding: 1.5mm 0; font-size: 9pt; }
+  #print-doc .feed-item .who span { display: block; color: var(--text-3); font-size: 8.5pt; }
+
+  /* ── الرسوم (أعمدة الطلب / خريطة الحرارة / الخريطة الحية) ── */
+  #print-doc .pd-chart { background: #fff !important; padding: 2mm 0; }
+  #print-doc .pd-chart .bar, #print-doc .pd-chart .bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-doc .heat { display: grid !important; }
+  #print-doc .heat > * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-doc #live-map, #print-doc .map-bus { position: static !important; }
+
+  /* ── الهامش السفلي ── */
+  #print-doc .pd-foot { margin-top: 8mm; border-top: 1px solid var(--border); padding-top: 2.5mm;
+                        font-size: 8pt; color: var(--text-3); display: flex; justify-content: space-between; gap: 4mm; }
+
+  /* شريط أزرار التنزيل على الشاشة ما يطبعش */
+  .dl-bar { display: none !important; }
+
+  /* لو المعاينة لسه فتوحة وقت الطباعة — رجّعها تدفق عادي عشان الصفحات تتقسم */
+  #print-doc.preview { position: static !important; overflow: visible !important; background: #fff !important; padding: 0 !important; }
+  #print-doc.preview .paper { max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  #print-doc .pd-close { display: none !important; }
+}

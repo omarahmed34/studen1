@@ -1,0 +1,107 @@
+{
+  "experiment": "Project compatibility test for HistGradientBoosting horizon model",
+  "status": "EXPERIMENTAL",
+  "production_enabled": false,
+  "dataset": {
+    "file": "ml/synthetic_university_bus_trips_raw.csv",
+    "kind": "synthetic project data",
+    "rows_raw": 6000,
+    "rows_clean": 5945,
+    "rows_with_features": 5939,
+    "train_rows": 4751,
+    "test_rows": 1188,
+    "train_period": [
+      "2025-09-20",
+      "2026-07-29"
+    ],
+    "test_period": [
+      "2026-07-29",
+      "2026-10-14"
+    ],
+    "split": "Chronological final 20%; identical trip IDs to the project RF/XGBoost test set."
+  },
+  "method": {
+    "estimator": "HistGradientBoostingRegressor",
+    "hyperparameters": {
+      "max_iter": 500,
+      "learning_rate": 0.035,
+      "max_leaf_nodes": 31,
+      "l2_regularization": 2.0,
+      "random_state": 20261204,
+      "early_stopping": false
+    },
+    "selection": "Fixed to the HGB parameters in the supplied model notebook; no test-set tuning.",
+    "final_features": "Same engineered feature set used by the project RF/XGBoost notebooks.",
+    "horizons_tested": [
+      "24h",
+      "6h"
+    ],
+    "horizon_input_rule": "Use only booking counts available at the named horizon plus static trip/calendar features and prior-trip history; missing booking snapshots are imputed from training data, not from final booked counts.",
+    "horizon_comparison_caveat": "The 24h/6h models have less information than the final-feature RF/XGBoost benchmark, so their errors are not an apples-to-apples model ranking."
+  },
+  "metrics": {
+    "HGB_final_features": {
+      "MAE": 2.0977731518962033,
+      "RMSE": 2.644721915449639,
+      "R2": 0.8977726152771434,
+      "WAPE_%": 8.516983371903521,
+      "Within_3_passengers_%": 74.74747474747475
+    },
+    "HGB_24h": {
+      "MAE": 3.3690445682328107,
+      "RMSE": 4.1965700032305495,
+      "R2": 0.7426073350809663,
+      "WAPE_%": 13.678360093847028,
+      "Within_3_passengers_%": 52.946127946127945
+    },
+    "Bookings_at_24h_baseline": {
+      "MAE": 4.548821548821548,
+      "RMSE": 5.703091488416833,
+      "R2": 0.5246342371043153,
+      "WAPE_%": 18.46826834352893,
+      "Within_3_passengers_%": 46.21212121212121
+    },
+    "HGB_6h": {
+      "MAE": 2.6621028272928795,
+      "RMSE": 3.3518266191636976,
+      "R2": 0.8358010734014032,
+      "WAPE_%": 10.808168411277608,
+      "Within_3_passengers_%": 63.97306397306397
+    },
+    "Bookings_at_6h_baseline": {
+      "MAE": 2.7533670033670035,
+      "RMSE": 3.506967571680917,
+      "R2": 0.8202492452984252,
+      "WAPE_%": 11.178702026588292,
+      "Within_3_passengers_%": 68.85521885521885
+    },
+    "random_forest": {
+      "MAE": 2.118793190053844,
+      "RMSE": 2.6666297174801428,
+      "R2": 0.8960719803878567,
+      "WAPE_%": 8.602324971067176,
+      "Within_3_passengers_%": 76.34680134680136
+    },
+    "xgboost": {
+      "MAE": 2.054394227988792,
+      "RMSE": 2.5851812361720325,
+      "R2": 0.9023236972085249,
+      "WAPE_%": 8.340864436795343,
+      "Within_3_passengers_%": 75.58922558922558
+    }
+  },
+  "supplied_artifact": {
+    "artifact": "best_horizon_models.joblib",
+    "saved_scikit_learn": "1.6.1",
+    "active_scikit_learn": "1.9.1",
+    "load_result": "Not usable directly: artifact feature schema is snapshot-level and differs from the project data; loading under the current version also fails with AttributeError for _RemainderColsList."
+  },
+  "outputs": {
+    "predictions": "project_hgb_test_predictions.csv",
+    "models": "project_hgb_models.joblib"
+  },
+  "runtime": {
+    "python": "3.14.10",
+    "scikit_learn": "1.9.1"
+  }
+}
