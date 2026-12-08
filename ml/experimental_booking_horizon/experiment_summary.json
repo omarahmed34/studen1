@@ -1,65 +1,87 @@
 {
-  "model": "HGB_horizon",
-  "label": "HistGradientBoosting — horizon-specific pipelines",
-  "status": "EXPERIMENTAL",
+  "model": "Direction_Horizon_HGB",
+  "label": "HistGradientBoosting — direction and horizon-specific pipelines",
+  "status": "RECOMMENDED",
   "production_enabled": false,
   "target": "Actual_Passengers",
   "selection_rule": "Lowest combined validation RMSE across model candidates (all horizons)",
   "dataset": {
     "file": "Booking_Snapshots.csv",
-    "snapshots": 25000,
-    "trips": 5000,
-    "train_trips": 3500,
-    "validation_trips": 750,
-    "test_trips": 750,
-    "test_period": "2026-12-27 to 2027-01-14",
-    "routes": "R001-R025"
+    "snapshots": 50000,
+    "trips": 10000,
+    "outbound_trips": 5000,
+    "return_trips": 5000,
+    "train_trips": 7000,
+    "validation_trips": 1500,
+    "test_trips": 1500,
+    "routes": "R001-R025 for outbound; city-level return mapping"
   },
   "overall": {
-    "validation_rmse": 3.9384,
-    "test_mae": 3.0351,
-    "test_rmse": 4.0734,
-    "test_r2": 0.9792
+    "validation_rmse": 2.6296748632491656,
+    "test_mae": 1.9432444634086858,
+    "test_rmse": 2.5980135564479228,
+    "test_r2": 0.9629902460396833
   },
   "horizons": [
     {
       "name": "48h",
-      "validation_rmse": 4.9902,
-      "test_mae": 3.8493,
-      "test_rmse": 5.1268,
-      "test_r2": 0.967
+      "validation_rmse": 3.3538602523645515,
+      "test_mae": 2.4844103788788527,
+      "test_rmse": 3.241947846013525,
+      "test_r2": 0.9423704245656426
     },
     {
       "name": "24h",
-      "validation_rmse": 3.8747,
-      "test_mae": 3.0125,
-      "test_rmse": 4.0021,
-      "test_r2": 0.9799
+      "validation_rmse": 2.5720819764844918,
+      "test_mae": 1.9741453830275744,
+      "test_rmse": 2.5920990973628184,
+      "test_r2": 0.963158561957047
     },
     {
       "name": "12h",
-      "validation_rmse": 3.5873,
-      "test_mae": 2.7729,
-      "test_rmse": 3.6595,
-      "test_r2": 0.9832
+      "validation_rmse": 2.3890505235945563,
+      "test_mae": 1.789166266947148,
+      "test_rmse": 2.3848017658858156,
+      "test_r2": 0.9688155605873418
     },
     {
       "name": "6h",
-      "validation_rmse": 3.5503,
-      "test_mae": 2.7533,
-      "test_rmse": 3.7025,
-      "test_r2": 0.9828
+      "validation_rmse": 2.3389800784312653,
+      "test_mae": 1.749105238863829,
+      "test_rmse": 2.3518961271112615,
+      "test_r2": 0.9696701930482347
     },
     {
       "name": "1h",
-      "validation_rmse": 3.4877,
-      "test_mae": 2.7877,
-      "test_rmse": 3.6827,
-      "test_r2": 0.983
+      "validation_rmse": 2.352355188803268,
+      "test_mae": 1.7193950493260235,
+      "test_rmse": 2.302275781769418,
+      "test_r2": 0.9709364900401505
     }
   ],
-  "artifact": "best_horizon_models.joblib",
-  "scikit_learn_version": "1.6.1",
+  "artifact": "ml/bidirectional_booking_horizon/direction_horizon_models.joblib",
+  "scikit_learn_version": "1.8.0",
+  "bidirectional_comparison": {
+    "old_project_model": {
+      "name": "HGB_horizon",
+      "test_mae": 3.03513763214353,
+      "test_rmse": 4.073392402864262,
+      "test_r2": 0.9791532453961527
+    },
+    "recommended_model": {
+      "name": "Direction_Horizon_HGB",
+      "test_mae": 1.9432444634086858,
+      "test_rmse": 2.5980135564479228,
+      "test_r2": 0.9629902460396833
+    },
+    "improvement": {
+      "mae_absolute": 1.0918931687348442,
+      "mae_percent": 35.97562963633726,
+      "rmse_absolute": 1.4753788464163392,
+      "rmse_percent": 36.21883025673386
+    },
+    "comparison_caveat": "The datasets differ: the old model uses 25,000 snapshots from 5,000 trips, while the recommended model uses 50,000 snapshots from 10,000 trips. MAE/RMSE favor the bidirectional model; R2 is lower and should not be used alone."
+  },
   "duplicate_artifacts_identical": true,
   "notebook_executed_in_workspace": false,
   "production_note": "Uses snapshot-level booking features and route IDs that do not map to the current production forecast inputs. Keep separate from production metrics and predictions until validated on real project snapshots."

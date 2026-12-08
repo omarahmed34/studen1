@@ -1,0 +1,35 @@
+{
+  "model": "Direction_Horizon_HGB",
+  "status": "RECOMMENDED",
+  "target": "Actual_Passengers",
+  "sklearn_version": "1.8.0",
+  "directions": [
+    "Outbound",
+    "Return"
+  ],
+  "horizons": [
+    "48h",
+    "24h",
+    "12h",
+    "6h",
+    "1h"
+  ],
+  "overall_test": {
+    "MAE": 1.9432444634086858,
+    "RMSE": 2.5980135564479228,
+    "R2": 0.9629902460396833
+  },
+  "excluded_columns": [
+    "Actual_Passengers",
+    "Booking_Growth_Rate",
+    "Snapshot_ID",
+    "Snapshot_Time",
+    "Split",
+    "Trip_ID"
+  ],
+  "dataset": {
+    "file": "Booking_Snapshots.csv",
+    "snapshots": 50000,
+    "trips": 10000
+  }
+}
