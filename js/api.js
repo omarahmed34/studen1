@@ -8,6 +8,10 @@ const API = (() => {
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const ico = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#${id}"/></svg>`;
   const EP = 'api/index.php?r=';
+  const IS_GITHUB_PAGES = location.hostname.toLowerCase().endsWith('.github.io');
+  const API_OFFLINE_MESSAGE = IS_GITHUB_PAGES
+    ? 'GitHub Pages تعرض ملفات ثابتة ولا تشغّل PHP أو MySQL؛ استضف المشروع على خادم يدعم PHP/MySQL لعرض بيانات حية.'
+    : 'الـ API مش بيرد — شغّل Apache + MySQL';
   const hasV = () => typeof Vals !== 'undefined';   // طبقة الفاليديشن (js/validate.js) — const مش بتتحط على window
   const AR_NUM = '١٢٣٤٥٦٧٨٩';
   const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -825,8 +829,11 @@ const API = (() => {
       return d;
     } catch (e) {
       if (dot) dot.className = 'pulse-dot gray';
-      if (badge) { badge.className = 'badge b-red'; badge.textContent = 'مقفول'; }
-      if (txt) txt.textContent = 'الـ API مش بيرد — شغّل Apache + MySQL';
+      if (badge) {
+        badge.className = 'badge ' + (IS_GITHUB_PAGES ? 'b-gray' : 'b-red');
+        badge.textContent = IS_GITHUB_PAGES ? 'واجهة ثابتة' : 'مقفول';
+      }
+      if (txt) txt.textContent = API_OFFLINE_MESSAGE;
       return null;
     }
   }
@@ -1238,7 +1245,7 @@ const API = (() => {
       await loadCourseSchedule();
       if (first) setTimeout(countUp, 60);
     } catch (e) {
-      live = false; markDb(false, e.message);
+      live = false; markDb(false, IS_GITHUB_PAGES ? API_OFFLINE_MESSAGE : e.message);
       if (/توكن|401/.test(e.message)) { setToken(''); App.sessionExpired(); }   // الجلسة انتهت → صفحة الدخول (بآخر شاشة محفوظة)
       console.warn('UniMove API offline:', e.message);
       loadCourseSchedule();
@@ -1278,7 +1285,11 @@ const API = (() => {
       else App.toast('success', 'اتحفظ في قاعدة البيانات ✓', `INSERT/UPDATE على <span class="en">unimove</span> • الحدث في Audit Log`);
       return j.data;
     } catch (e) {
-      App.toast('warn', 'قاعدة البيانات مش متصلة', 'التغيير على الشاشة بس — شغّل Apache + MySQL واحمّل الصفحة');
+      App.toast(
+        'warn',
+        IS_GITHUB_PAGES ? 'GitHub Pages لا تتصل بقاعدة البيانات' : 'قاعدة البيانات مش متصلة',
+        IS_GITHUB_PAGES ? API_OFFLINE_MESSAGE : 'التغيير على الشاشة بس — شغّل Apache + MySQL واحمّل الصفحة'
+      );
       return null;
     }
   }
