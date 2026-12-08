@@ -574,6 +574,9 @@ const App = (() => {
     if (location.protocol === 'file:') {
       throw new Error('افتح اللوحة من http://localhost/studen1/index.html بعد تشغيل Apache في XAMPP، ولا تفتح index.html مباشرة من الملفات.');
     }
+    if (location.hostname.toLowerCase().endsWith('.github.io')) {
+      throw new Error('أنت تستخدم نسخة GitHub Pages الثابتة، وهي لا تشغّل PHP لرفع الشيت. للمعاينة والحفظ افتح http://localhost/studen1/ على جهاز عليه XAMPP، أو استخدم استضافة تدعم PHP وMySQL.');
+    }
     const options = { method: 'POST', headers: API.auth() };
     if (formData) options.body = payload;
     else {
@@ -583,7 +586,7 @@ const App = (() => {
     const response = await fetch(API.ep + 'import_students', options);
     const contentType = response.headers.get('Content-Type') || '';
     if (!contentType.toLowerCase().includes('application/json')) {
-      throw new Error('السيرفر لم يُرجع JSON. تأكد من فتح اللوحة عبر localhost وتشغيل Apache وPHP في XAMPP.');
+      throw new Error(`واجهة PHP لم تُرجع JSON (HTTP ${response.status}, ${contentType || 'نوع محتوى غير معروف'}). افتح اللوحة من عنوان استضافة PHP، مثل http://localhost/studen1/ على XAMPP.`);
     }
     let json;
     try {
