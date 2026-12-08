@@ -704,7 +704,7 @@ const App = (() => {
       : aud === 'all_drivers' ? 'هتوصل لـ 12 سائق'
       : aud === 'student' ? 'هتوصل لطالب واحد'
       : aud === 'absent' ? 'هتوصل لطلبة الغياب — نفس اللي عليهم حجوزات لم يصعدوا فيها'
-      : 'هتوصل لـ 1,240 طالب';
+      : 'هتوصل لـ 0 طالب';
   }
 
   function msgPreview() {
@@ -723,7 +723,7 @@ const App = (() => {
     if (b.length < 5) { toast('error', 'النص ناقص', 'اكتب نص الرسالة — 5 حروف على الأقل'); $('#msg-body')?.focus(); return; }
     const ch = CH_LBL[$('#msg-channel')?.value] || 'Push';
     const aud = $('#msg-aud')?.value;
-    const n = aud === 'trip' ? 'ركاب الرحلة' : aud === 'all_drivers' ? '12 سائق' : aud === 'student' ? 'طالب واحد' : aud === 'absent' ? 'طلبة الغياب' : '1,240 طالب';
+    const n = aud === 'trip' ? 'ركاب الرحلة' : aud === 'all_drivers' ? '12 سائق' : aud === 'student' ? 'طالب واحد' : aud === 'absent' ? 'طلبة الغياب' : '0 طالب';
     $('#msg-title').value = ''; $('#msg-body').value = ''; msgPreview();
     toast('success', 'الرسالة اتبعتت ✓', `هتوصل لـ ${n} عبر ${ch} — ظهرت في إنبوكس التطبيق`);
   }
@@ -1112,8 +1112,8 @@ const App = (() => {
       if (ok) shown++;
     });
     const sh = $('#stu-shown');
-    if (sh) sh.textContent = shown ? `معروض ${shown} من ${rows.length} سطر نموذج — القائمة الكاملة (1,240) بتيجي من قاعدة البيانات`
-                                    : 'مفيش نتائج في أسطر العرض — شغّل Apache + MySQL للبحث في كل الطلبة';
+    if (sh) sh.textContent = shown ? `معروض ${shown} من ${rows.length} سطر نموذج`
+                                    : '0 طالب في ملف users.sql — GitHub Pages لا يتصل بقاعدة MySQL';
     const pg = $('#stu-page'); if (pg) pg.textContent = 'Page 1 / 1';
   }
   function stuSearch(v) { stuQ = v || ''; stuLocalApply(); }

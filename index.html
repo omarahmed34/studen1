@@ -346,7 +346,7 @@
       <div class="hero-stat"><b class="num" data-lx-count="14">14</b><span>رحلة مجدولة اليوم</span></div>
       <div class="hero-stat"><b class="num" data-lx-count="96" data-lx-suffix="%">96%</b><span>الالتزام بالمواعيد</span></div>
       <div class="hero-stat"><b class="num" data-lx-count="22">22</b><span>محطة فعّالة</span></div>
-      <div class="hero-stat"><b class="num" data-lx-count="1240" data-lx-group="1">1,240</b><span>طالبًا مسجّلًا</span></div>
+      <div class="hero-stat"><b class="num" data-lx-count="0">0</b><span>طالبًا مسجّلًا</span></div>
     </div>
   </footer>
   <div class="login-foot lx-i" style="--d:.62s">© 2026 يوني موف AI — مشروع تخرج • البيانات موحدة لأغراض العرض والتصميم</div>
@@ -365,7 +365,7 @@
     <button class="nav-item" data-nav="schedule"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg>الرحلات والحجوزات</button>
     <button class="nav-item" data-nav="buses"><svg class="ic" aria-hidden="true"><use href="#um-bus"/></svg>الحافلات والخطوط</button>
     <button class="nav-item" data-nav="drivers"><svg class="ic" aria-hidden="true"><use href="#um-wheel"/></svg>السائقون <span class="nav-badge blue">12</span></button>
-    <button class="nav-item" data-nav="students"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg>الطلبة <span class="nav-badge blue" id="nav-stu-count">1.2K</span></button>
+    <button class="nav-item" data-nav="students"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg>الطلبة <span class="nav-badge blue" id="nav-stu-count">0</span></button>
     <button class="nav-item" data-nav="courses"><svg class="ic" aria-hidden="true"><use href="#um-calendar"/></svg>جدول المواد</button>
     <button class="nav-item" data-nav="attendance"><svg class="ic" aria-hidden="true"><use href="#um-check-square"/></svg>الحضور والغياب <span class="nav-badge teal">Live</span></button>
     <button class="nav-item" data-nav="analytics"><svg class="ic" aria-hidden="true"><use href="#um-brain"/></svg>تحليلات AI <span class="nav-badge">3</span></button>
@@ -892,15 +892,16 @@
           <button class="btn btn-teal" onclick="App.openModal('modal-student')">+ إضافة طالب</button>
         </div>
       </div>
+      <p class="dim mt-8">ملف <span class="en">users.sql</span> المرفق لا يحتوي على حسابات طلاب. هذه نسخة <span class="en">GitHub Pages</span> للعرض فقط ولا تتصل بقاعدة بيانات السيرفر.</p>
       <div class="grid g4">
-        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg></div><div class="val num">1,240</div><div class="lbl">طالب مسجل — بريد جامعي موثّق</div></div>
-        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></div><div class="val num">412</div><div class="lbl">طالب عنده حجز واحد على الأقل</div><div class="sub dim">من جدول <span class="en">bookings</span></div></div>
-        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-hourglass"/></svg></div><div class="val num">1</div><div class="lbl">دعوة تفعيل في الانتظار</div><div class="sub dim">OTP 6 أرقام — صلاحية 10 دقايق</div></div>
+        <div class="card kpi"><div class="ic-box ic-teal"><svg class="ic" aria-hidden="true"><use href="#um-cap"/></svg></div><div class="val num">0</div><div class="lbl">طالب مسجل — بريد جامعي موثّق</div></div>
+        <div class="card kpi"><div class="ic-box ic-blue"><svg class="ic" aria-hidden="true"><use href="#um-check"/></svg></div><div class="val num">0</div><div class="lbl">طالب عنده حجز واحد على الأقل</div><div class="sub dim">من جدول <span class="en">bookings</span></div></div>
+        <div class="card kpi"><div class="ic-box ic-purple"><svg class="ic" aria-hidden="true"><use href="#um-hourglass"/></svg></div><div class="val num">0</div><div class="lbl">دعوة تفعيل في الانتظار</div><div class="sub dim">لا توجد دعوات طلاب</div></div>
         <div class="card kpi"><div class="ic-box ic-amber"><svg class="ic" aria-hidden="true"><use href="#um-x"/></svg></div><div class="val num">0</div><div class="lbl">حساب طالب معطّل</div><div class="sub dim">الحذف للحسابات النظيفة بس</div></div>
       </div>
 
       <div class="card mt-16">
-        <div class="card-head"><h3>الطلبة (1,240)</h3><span class="badge b-blue en">users.role = STUDENT</span><div style="margin-inline-start:auto;display:flex;gap:8px"><button class="btn btn-sm btn-ghost" onclick="App.openModal('modal-import-students')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> استيراد شيت إكسل</button><button class="btn btn-sm btn-teal" onclick="App.openModal('modal-student')">+ إضافة طالب</button></div></div>
+        <div class="card-head"><h3>الطلبة (0)</h3><span class="badge b-blue en">users.role = STUDENT</span><div style="margin-inline-start:auto;display:flex;gap:8px"><button class="btn btn-sm btn-ghost" onclick="App.openModal('modal-import-students')"><svg class="ic" aria-hidden="true"><use href="#um-chart"/></svg> استيراد شيت إكسل</button><button class="btn btn-sm btn-teal" onclick="App.openModal('modal-student')">+ إضافة طالب</button></div></div>
         <div class="stu-bar">
           <div class="input-wrap"><input class="input" id="stu-q" type="search" placeholder="بحث بالاسم أو البريد أو الرقم الجامعي أو المحافظة…" oninput="App.stuSearch(this.value)" autocomplete="off"><span class="suffix"><svg class="ic" aria-hidden="true"><use href="#um-search"/></svg></span></div>
           <select class="select" id="stu-faculty" onchange="App.stuFaculty(this.value)" title="فلترة بالكلية">
@@ -947,19 +948,12 @@
         </div>
           <div class="tbl-wrap"><table class="tbl" id="stu-tbl">
             <thead><tr><th>الطالب</th><th>البريد الجامعي</th><th>الكلية / الفرقة</th><th>آخر حجز</th><th>حالة الرحلة</th><th>إجراءات</th></tr></thead>
-            <tbody>
-              <tr><td class="strong">أحمد مراد شكري</td><td class="en">a.mourad@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثالثة</td><td class="dim">—</td><td><span class="badge b-amber">دعوة تفعيل في الانتظار</span></td><td><span class="link-cell"><button class="tlink">إعادة إرسال</button><button class="tlink red">حذف</button></span></td></tr>
-              <tr><td class="strong">عمر علي حسن</td><td class="en">omar.ali@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثالثة</td><td><span class="en">BOOK-7841</span> • المقعد <span class="en">A3</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:11</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
-              <tr><td class="strong">مريم السيد</td><td class="en">mariam.elged@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثانية</td><td><span class="en">BOOK-7829</span> • المقعد <span class="en">A1</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:02</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
-              <tr><td class="strong">زياد مصطفى</td><td class="en">ziad.mostafa@eng.asu.edu.eg</td><td>الهندسة • الفرقة الأولى</td><td><span class="en">BOOK-7852</span> • المقعد <span class="en">C5</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-amber">«الباص فاتني» — منتظر السائق</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">توجيه</button><button class="tlink">حذف</button></span></td></tr>
-              <tr><td class="strong">منى سيد</td><td class="en">mona.said@eng.asu.edu.eg</td><td>الهندسة • الفرقة الثانية</td><td><span class="en">BOOK-7860</span> • المقعد <span class="en">B3</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-teal">التحول من 105# ← 318# (07:45)</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
-              <tr><td class="strong">سارة عبد الرحمن</td><td class="en">sara.abdelrahman@eng.asu.edu.eg</td><td>الهندسة • الفرقة الرابعة</td><td><span class="en">BOOK-7812</span> • المقعد <span class="en">A5</span> • الرحلة <span class="en">#105</span></td><td><span class="badge b-green">صعد ✓ 07:02</span></td><td><span class="link-cell"><button class="tlink">تعديل</button><button class="tlink teal">ملف حضور</button><button class="tlink">حذف</button></span></td></tr>
-            </tbody>
+            <tbody><tr><td colspan="6" class="dim" style="text-align:center;padding:22px">لا توجد حسابات طلاب في ملف <span class="en">users.sql</span> المرفق. اربط الموقع بواجهة PHP على الاستضافة لعرض بيانات حية.</td></tr></tbody>
           </table></div>
           <div class="stu-pager">
             <button class="btn btn-sm btn-ghost" id="stu-prev" onclick="App.stuPage(-1)">→ السابق</button>
-            <span class="dim" id="stu-shown">—</span>
-            <span class="dim en" id="stu-page">—</span>
+            <span class="dim" id="stu-shown">0 طالب</span>
+            <span class="dim en" id="stu-page">Page 1 / 1</span>
             <button class="btn btn-sm btn-ghost" id="stu-next" onclick="App.stuPage(1)">التالي ←</button>
           </div>
           <p class="dim mt-8">القائمة بتتقرا من <span class="en">users.role = STUDENT</span> كلها — بحث بالاسم/البريد/رقم الحجز/الموبايل مع فلترة بالحالة وترقيم من السيرفر. التفعيل بـ OTP من 6 أرقام على البريد الجامعي (صلاحية 10 دقايق) • بريد مش جامعي = رفض فوري • 3 محاولات غلط = قفل 10 دقايق.</p>
@@ -1248,7 +1242,7 @@
             </div>
             <div class="field"><label>الجمهور</label>
               <select class="select" id="msg-aud" onchange="App.msgAudience()">
-                <option value="all_students">كل الطلبة (1,240)</option>
+                <option value="all_students">كل الطلبة (0)</option>
                 <option value="trip">ركاب رحلة معينة</option>
                 <option value="all_drivers">كل السائقين (12)</option>
                 <option value="student">طالب محدد</option>
@@ -1283,7 +1277,7 @@
             <button type="button" class="chip" onclick="App.msgTemplate('licenses')"><svg class="ic" aria-hidden="true"><use href="#um-file"/></svg> رخص السواقين</button>
           </div>
           <div class="stat-strip mt-8" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-            <span class="dim" id="msg-to">هتوصل لـ 1,240 طالب</span>
+            <span class="dim" id="msg-to">هتوصل لـ 0 طالب</span>
             <button class="btn btn-primary" onclick="App.sendMessage()"><svg class="ic" aria-hidden="true"><use href="#um-send"/></svg> إرسال البث</button>
           </div>
           <p class="dim mt-8">كل رسالة بتتحفظ في جدول <span class="en">messages</span> — التطبيق بيقرأ منها مباشرة، فاللي تبعتيه هنا يظهر في إنبوكس الموبايل على طول.</p>
